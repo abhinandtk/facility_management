@@ -1,0 +1,243 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}{{ wo.work_order_number }}{% endblock %}
+{% block breadcrumbs %}<div class="pk-breadcrumb"><a href="{% url 'workorders:technician_assignments' %}">My Assignments</a> / {{ wo.work_order_number }}</div>{% endblock %}
+{% block page_title %}{{ wo.work_order_number }} — {{ complaint.category.name }}{% endblock %}
+{% block page_subtitle %}
+  <p class="pk-page-subtitle">{{ complaint.property.name }} &middot; {{ complaint.building.name }} &middot; Unit {{ complaint.apartment.unit_number }} ({{ complaint.location_within_apartment }})</p>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <!-- Primary Field Action Card -->
+    <div class="pk-card border-primary">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Field Actions</h6>
+        <span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span>
+      </div>
+      <div class="pk-card-body">
+        {% if wo.return_reason %}
+          <div class="alert alert-danger py-2 px-3 small mb-3">
+            <strong>Returned by Supervisor:</strong> {{ wo.return_reason }}
+          </div>
+        {% endif %}
+
+        {% if wo.status == 'ASSIGNED' %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="accept">
+                <button type="submit" class="btn btn-success w-100 pk-tech-action-btn">
+                  <i class="bi bi-check-circle me-1"></i> Accept Assignment
+                </button>
+              </form>
+            </div>
+            <div class="col-md-6">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="decline">
+                <div class="input-group">
+                  <input type="text" name="decline_reason" class="form-control" placeholder="Reason to decline..." required>
+                  <button type="submit" class="btn btn-outline-danger">Decline</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+        {% elif wo.status in 'ACCEPTED,SCHEDULED' %}
+          <div class="d-grid gap-2 d-sm-flex">
+            <form method="post" class="flex-grow-1">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="en_route">
+              <button type="submit" class="btn btn-outline-primary w-100 pk-tech-action-btn">
+                <i class="bi bi-truck me-1"></i> Mark En Route
+              </button>
+            </form>
+            <form method="post" class="flex-grow-1">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="arrived">
+              <button type="submit" class="btn btn-primary w-100 pk-tech-action-btn">
+                <i class="bi bi-geo-alt-fill me-1"></i> Check In / Arrived
+              </button>
+            </form>
+          </div>
+
+        {% elif wo.status == 'EN_ROUTE' %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="arrived">
+            <button type="submit" class="btn btn-primary w-100 pk-tech-action-btn">
+              <i class="bi bi-geo-alt-fill me-1"></i> Record Arrival at Property
+            </button>
+          </form>
+
+        {% elif wo.status == 'ARRIVED' %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="start_work">
+            <div class="mb-3">
+              <label class="form-label">Initial Diagnosis (optional)</label>
+              <textarea name="diagnosis" class="form-control" rows="2" placeholder="Initial inspection findings..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 pk-tech-action-btn">
+              <i class="bi bi-play-circle-fill me-1"></i> Start Maintenance Work
+            </button>
+          </form>
+
+        {% elif wo.status in 'IN_PROGRESS,ON_HOLD,PENDING_PARTS' %}
+          <p class="small text-muted mb-0">Work is currently <strong>{{ wo.get_status_display }}</strong>. Log progress, upload before/after photos, record materials, or submit your completion report below.</p>
+        {% else %}
+          <p class="small text-muted mb-0">This work order is <strong>{{ wo.get_status_display }}</strong>.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Complaint & Tenant Info -->
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Complaint &amp; Apartment Details</h6></div>
+      <div class="pk-card-body">
+        <p class="mb-3">{{ complaint.description }}</p>
+        <div class="row g-3 small text-secondary">
+          <div class="col-sm-4"><strong>Tenant:</strong> {{ complaint.tenant }}</div>
+          <div class="col-sm-4"><strong>Phone:</strong> {{ complaint.tenant.phone|default:"—" }}</div>
+          <div class="col-sm-4"><strong>Access:</strong> {{ complaint.get_access_availability_display }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if wo.status in 'IN_PROGRESS,ON_HOLD,PENDING_PARTS' %}
+      <!-- Progress & Photo Upload -->
+      <div class="pk-card">
+        <div class="pk-card-header"><h6 class="pk-card-title">Update Progress &amp; Upload Evidence</h6></div>
+        <div class="pk-card-body">
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_log">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Update Type</label>
+                <select name="log_type" class="form-select">
+                  <option value="PROGRESS">Progress Update</option>
+                  <option value="DIAGNOSIS">Diagnosis</option>
+                  <option value="PHOTO">Before/During Photo</option>
+                  <option value="PAUSE">Pause / Pending Parts</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Progress %</label>
+                <input type="number" name="progress_percent" class="form-control" min="0" max="100" value="50">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Photo Stage</label>
+                <select name="photo_stage" class="form-select">
+                  <option value="BEFORE">Before Repair</option>
+                  <option value="DURING">During Repair</option>
+                  <option value="AFTER">After Repair</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Work Note</label>
+                <textarea name="note" class="form-control" rows="2" placeholder="Describe progress, diagnosis, or pause reason..."></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Photo Evidence</label>
+                <input type="file" name="photo" class="form-control" multiple accept="image/*">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary mt-3">Save Update</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Materials Used -->
+      <div class="pk-card">
+        <div class="pk-card-header"><h6 class="pk-card-title">Record Materials Used</h6></div>
+        <div class="pk-card-body">
+          <form method="post" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_material">
+            <div class="col-md-4"><label class="form-label small">Item Name</label><input type="text" name="item_name" class="form-control form-control-sm" required></div>
+            <div class="col-md-2"><label class="form-label small">Qty</label><input type="number" step="0.1" name="quantity" class="form-control form-control-sm" value="1"></div>
+            <div class="col-md-2"><label class="form-label small">Unit</label><input type="text" name="unit" class="form-control form-control-sm" value="pcs"></div>
+            <div class="col-md-2"><label class="form-label small">Unit Cost</label><input type="number" step="0.01" name="unit_cost" class="form-control form-control-sm" value="0"></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-secondary w-100">Add</button></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Submit Completion Report -->
+      <div class="pk-card border-success">
+        <div class="pk-card-header bg-success-subtle"><h6 class="pk-card-title text-success-emphasis">Submit Completion Report</h6></div>
+        <div class="pk-card-body">
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="complete">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Work Performed *</label>
+                <input type="text" name="work_performed" class="form-control" required placeholder="e.g. Replaced leaking P-trap and tested pressure">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Repair Description</label>
+                <textarea name="repair_description" class="form-control" rows="3" placeholder="Detailed summary of the repair..."></textarea>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Labor Time (minutes) *</label>
+                <input type="number" name="labor_minutes" class="form-control" value="45" min="5" required>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label">After-Repair Photos</label>
+                <input type="file" name="after_photos" class="form-control" multiple accept="image/*">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Completion Notes</label>
+                <textarea name="completion_notes" class="form-control" rows="2"></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-success w-100 pk-tech-action-btn mt-3">
+              <i class="bi bi-check2-all me-1"></i> Submit for Supervisor Verification
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Materials Recorded</h6></div>
+      <div class="pk-card-body p-0">
+        {% for m in materials %}
+          <div class="px-3 py-2 border-bottom small d-flex justify-content-between">
+            <span>{{ m.item_name }}</span>
+            <span class="fw-semibold">{{ m.quantity }} {{ m.unit }}</span>
+          </div>
+        {% empty %}
+          <div class="p-3 text-muted small">No materials added yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Work Logs</h6></div>
+      <div class="pk-card-body">
+        {% for log in logs %}
+          <div class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+            <div class="d-flex justify-content-between small">
+              <span class="fw-semibold">{{ log.get_log_type_display }}</span>
+              <span class="text-muted">{{ log.created_at|date:"M d, H:i" }}</span>
+            </div>
+            {% if log.note %}<div class="small text-secondary">{{ log.note }}</div>{% endif %}
+            {% if log.photo %}<a href="{{ log.photo.url }}" target="_blank" class="d-inline-block mt-1"><img src="{{ log.photo.url }}" style="height: 64px; width: 64px; object-fit: cover;" class="rounded border"></a>{% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No logs yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

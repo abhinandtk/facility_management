@@ -1,0 +1,81 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Register Complaint{% endblock %}
+{% block page_title %}Register Maintenance Complaint{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Report an issue in your apartment for prompt facility maintenance.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Complaint Details</h6>
+      </div>
+      <div class="pk-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Property / Building</label>
+              <input type="text" class="form-control" value="{{ apartment.building.property.name }} — {{ apartment.building.name }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Apartment Number</label>
+              <input type="text" class="form-control" value="Unit {{ apartment.unit_number }} (Floor {{ apartment.floor }})" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Complaint Category *</label>
+              {{ form.category }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Location Within Apartment *</label>
+              {{ form.location_within_apartment }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Description *</label>
+              {{ form.description }}
+              <div class="form-text">Describe what happened, when it started, and any visible damage.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Preferred Visit Date</label>
+              {{ form.preferred_visit_date }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Preferred Visit Time</label>
+              {{ form.preferred_visit_time }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Access Availability</label>
+              {{ form.access_availability }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Photo Attachments</label>
+              <input type="file" name="attachments" class="form-control" multiple accept="image/*">
+              <div class="form-text">Upload clear photos of the issue (JPG, PNG, WEBP, max 10 MB each).</div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'complaints:tenant_dashboard' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i> Submit Complaint
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="pk-card p-3">
+      <h6 class="fw-semibold mb-2"><i class="bi bi-info-circle text-primary me-1"></i> What Happens Next?</h6>
+      <ol class="small text-secondary ps-3 mb-0 d-flex flex-column gap-2">
+        <li>Your complaint receives a unique tracking number immediately.</li>
+        <li>A facility supervisor reviews, prioritizes, and assigns a specialist technician.</li>
+        <li>You receive live updates when the technician accepts, arrives, and completes the repair.</li>
+        <li>Once verified, you confirm resolution and rate the service.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Technician Dashboard{% endblock %}
+{% block page_title %}Technician Dashboard{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Your daily work orders, scheduled visits, and quick field actions.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'workorders:technician_assignments' %}" class="btn btn-primary">
+    <i class="bi bi-clipboard-check me-1"></i> My Assignments
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='New Assignments' value=new_assignments icon='bi-bell' icon_bg='bg-warning-subtle text-warning' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Accepted' value=accepted_count icon='bi-check2' icon_bg='bg-info-subtle text-info' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label="Today's Visits" value=todays_visits_count icon='bi-calendar-event' icon_bg='bg-primary-subtle text-primary' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='In Progress' value=in_progress icon='bi-tools' icon_bg='bg-primary-subtle text-primary' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Completed' value=completed_jobs icon='bi-patch-check' icon_bg='bg-success-subtle text-success' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Upcoming' value=upcoming_schedule.count icon='bi-clock' icon_bg='bg-light text-secondary' %}
+  </div>
+</div>
+
+{% if pending_accept_list %}
+  <div class="pk-card mb-4 border-warning">
+    <div class="pk-card-header bg-warning-subtle">
+      <h6 class="pk-card-title text-warning-emphasis"><i class="bi bi-bell-fill me-1"></i> Pending Acceptance</h6>
+    </div>
+    <div class="pk-card-body d-flex flex-column gap-3">
+      {% for wo in pending_accept_list %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 {% if not forloop.last %}border-bottom{% endif %}">
+          <div>
+            <div class="fw-semibold">{{ wo.work_order_number }} — {{ wo.complaint.category.name }}</div>
+            <div class="small text-muted">{{ wo.complaint.property.name }} &middot; Unit {{ wo.complaint.apartment.unit_number }} &middot; Scheduled: {{ wo.scheduled_date|default:"TBD" }} {{ wo.scheduled_time_slot }}</div>
+          </div>
+          <a href="{% url 'workorders:technician_detail' wo.id %}" class="btn btn-primary">Review &amp; Respond</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Today's Visits</h6></div>
+      <div class="pk-card-body p-0">
+        {% for wo in todays_visits %}
+          <a href="{% url 'workorders:technician_detail' wo.id %}" class="d-flex align-items-center justify-content-between px-3 py-3 border-bottom text-decoration-none">
+            <div>
+              <div class="fw-semibold text-dark">{{ wo.work_order_number }} — {{ wo.complaint.category.name }}</div>
+              <div class="small text-muted">Unit {{ wo.complaint.apartment.unit_number }} &middot; {{ wo.scheduled_time_slot|default:"Anytime" }}</div>
+            </div>
+            <span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span>
+          </a>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No visits scheduled for today.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Upcoming Schedule</h6>
+        <a href="{% url 'workorders:technician_schedule' %}" class="btn btn-sm btn-outline-secondary">Full Schedule</a>
+      </div>
+      <div class="pk-card-body p-0">
+        {% for wo in upcoming_schedule %}
+          <a href="{% url 'workorders:technician_detail' wo.id %}" class="d-flex align-items-center justify-content-between px-3 py-3 border-bottom text-decoration-none">
+            <div>
+              <div class="fw-semibold text-dark">{{ wo.work_order_number }} — {{ wo.complaint.category.name }}</div>
+              <div class="small text-muted">{{ wo.scheduled_date|date:"M d, Y" }} &middot; Unit {{ wo.complaint.apartment.unit_number }}</div>
+            </div>
+            <span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span>
+          </a>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No upcoming visits scheduled.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

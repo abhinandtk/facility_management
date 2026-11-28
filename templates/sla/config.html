@@ -1,0 +1,45 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}SLA Configuration{% endblock %}
+{% block page_title %}SLA Configuration{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Configure response, assignment, arrival, and resolution targets (in minutes) per priority.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  <div class="pk-table-wrap">
+    <table class="pk-table">
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Ack (min)</th>
+          <th>Response (min)</th>
+          <th>Assignment (min)</th>
+          <th>Arrival (min)</th>
+          <th>Resolution (min)</th>
+          <th>Warning %</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cfg in configs %}
+          <tr>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="config_id" value="{{ cfg.id }}">
+              <td><span class="pk-badge {{ cfg.priority|priority_badge }}">{{ cfg.get_priority_display }}</span></td>
+              <td><input type="number" name="acknowledgement_minutes" value="{{ cfg.acknowledgement_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
+              <td><input type="number" name="response_minutes" value="{{ cfg.response_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
+              <td><input type="number" name="assignment_minutes" value="{{ cfg.assignment_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
+              <td><input type="number" name="arrival_minutes" value="{{ cfg.arrival_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
+              <td><input type="number" name="resolution_minutes" value="{{ cfg.resolution_minutes }}" class="form-control form-control-sm" style="width: 95px;"></td>
+              <td><input type="number" name="warning_threshold_percent" value="{{ cfg.warning_threshold_percent }}" class="form-control form-control-sm" style="width: 75px;"></td>
+              <td><button type="submit" class="btn btn-sm btn-primary">Save</button></td>
+            </form>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

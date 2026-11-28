@@ -1,0 +1,54 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Complaint Categories{% endblock %}
+{% block page_title %}Complaint Categories{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Configure maintenance categories and default priorities.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Default Priority</th>
+              <th>Order</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+              <tr>
+                <td class="fw-semibold"><i class="bi {{ cat.icon }} text-primary me-2"></i>{{ cat.name }}</td>
+                <td><span class="pk-badge {{ cat.default_priority|priority_badge }}">{{ cat.default_priority }}</span></td>
+                <td>{{ cat.sort_order }}</td>
+                <td>{% if cat.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Add Category</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label">Name</label>{{ form.name }}</div>
+          <div class="mb-2"><label class="form-label">Slug</label>{{ form.slug }}</div>
+          <div class="mb-2"><label class="form-label">Icon (Bootstrap Icon)</label>{{ form.icon }}</div>
+          <div class="mb-2"><label class="form-label">Default Priority</label>{{ form.default_priority }}</div>
+          <div class="mb-2"><label class="form-label">Sort Order</label>{{ form.sort_order }}</div>
+          <div class="form-check mb-3">{{ form.is_active }} <label class="form-check-label">Active</label></div>
+          <button type="submit" class="btn btn-primary w-100">Create Category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'layouts/portal_base.html' %}
+{% block title %}Confirm Resolution &amp; Feedback{% endblock %}
+{% block breadcrumbs %}<div class="pk-breadcrumb"><a href="{% url 'complaints:tenant_detail' complaint.id %}">{{ complaint.complaint_number }}</a> / Feedback</div>{% endblock %}
+{% block page_title %}Confirm Resolution &amp; Rate Service{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Please confirm that {{ complaint.complaint_number }} has been resolved to your satisfaction.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Service Feedback</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {{ form.rating }}
+          <div class="mb-3">
+            <label class="form-label d-block">Overall Rating *</label>
+            <div class="pk-star-group pk-star-widget" data-target="{{ form.rating.id_for_label }}">
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Timeliness</label>
+              {{ form.timeliness_rating }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Repair Quality</label>
+              {{ form.quality_rating }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Comments</label>
+            {{ form.comments }}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.would_recommend }}
+            <label class="form-check-label" for="{{ form.would_recommend.id_for_label }}">I am satisfied with the resolution</label>
+          </div>
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-check2-circle me-1"></i> Confirm Resolution &amp; Close Complaint
+          </button>
+          <a href="{% url 'complaints:tenant_detail' complaint.id %}" class="btn btn-light border ms-2">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

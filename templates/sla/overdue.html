@@ -1,0 +1,41 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Overdue Complaints{% endblock %}
+{% block page_title %}Overdue &amp; Breached Complaints{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Complaints that have exceeded their configured SLA target.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  {% if overdue %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Complaint #</th>
+            <th>Tenant &amp; Unit</th>
+            <th>Priority</th>
+            <th>Breached At</th>
+            <th>Overdue By</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in overdue %}
+            <tr>
+              <td class="fw-semibold">{{ t.complaint.complaint_number }}</td>
+              <td>{{ t.complaint.tenant }} &middot; Unit {{ t.complaint.apartment.unit_number }}</td>
+              <td><span class="pk-badge {{ t.complaint.priority|priority_badge }}">{{ t.complaint.get_priority_display }}</span></td>
+              <td class="small">{{ t.breached_at|date:"M d, H:i" }}</td>
+              <td class="text-danger fw-semibold">{{ t.remaining_resolution_minutes|format_minutes }}</td>
+              <td class="text-end"><a href="{% url 'complaints:supervisor_detail' t.complaint.id %}" class="btn btn-sm btn-danger">Escalate / View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with icon='bi-check2-circle' title='Zero overdue complaints' message='All open complaints are within their SLA targets.' %}
+  {% endif %}
+</div>
+{% endblock %}

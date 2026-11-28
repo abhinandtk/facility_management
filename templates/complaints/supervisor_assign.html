@@ -1,0 +1,84 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Assign Technician — {{ complaint.complaint_number }}{% endblock %}
+{% block breadcrumbs %}<div class="pk-breadcrumb"><a href="{% url 'complaints:supervisor_detail' complaint.id %}">{{ complaint.complaint_number }}</a> / Assign Technician</div>{% endblock %}
+{% block page_title %}Assign Maintenance Technician{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">{{ complaint.complaint_number }} &middot; {{ complaint.category.name }} at {{ complaint.apartment }}</p>{% endblock %}
+
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="pk-card">
+        <div class="pk-card-header"><h6 class="pk-card-title">Select Technician</h6></div>
+        <div class="pk-table-wrap">
+          <table class="pk-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Technician</th>
+                <th>Skills</th>
+                <th>Availability</th>
+                <th>Workload</th>
+                <th>Rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tech in technicians %}
+                <tr>
+                  <td>
+                    <input class="form-check-input" type="radio" name="technician_id" value="{{ tech.user.id }}" required>
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ tech.user }}</div>
+                    <div class="text-muted small">{{ tech.employee_id }}</div>
+                  </td>
+                  <td>
+                    {% for s in tech.skills.all %}
+                      <span class="pk-badge badge-soft-slate">{{ s.name }}</span>
+                    {% empty %}
+                      <span class="text-muted small">General</span>
+                    {% endfor %}
+                  </td>
+                  <td><span class="pk-badge {{ tech.availability_status|status_badge }}">{{ tech.get_availability_status_display }}</span></td>
+                  <td>{{ tech.active_jobs_count }} / {{ tech.max_concurrent_jobs }} active</td>
+                  <td><i class="bi bi-star-fill text-warning"></i> {{ tech.rating_avg }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No technicians available.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="pk-card">
+        <div class="pk-card-header"><h6 class="pk-card-title">Schedule Visit</h6></div>
+        <div class="pk-card-body d-flex flex-column gap-3">
+          <div>
+            <label class="form-label">Scheduled Date</label>
+            <input type="date" name="scheduled_date" class="form-control" value="{{ complaint.preferred_visit_date|date:'Y-m-d' }}">
+          </div>
+          <div>
+            <label class="form-label">Time Slot</label>
+            <input type="text" name="scheduled_time_slot" class="form-control" value="{{ complaint.preferred_visit_time }}" placeholder="e.g. 10:00 AM - 12:00 PM">
+          </div>
+          <div>
+            <label class="form-label">Estimated Duration (minutes)</label>
+            <input type="number" name="estimated_duration_minutes" class="form-control" value="60" min="15" step="15">
+          </div>
+          <div>
+            <label class="form-label">Assignment Notes</label>
+            <textarea name="notes" class="form-control" rows="3" placeholder="Special instructions or access details..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Assign &amp; Create Work Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

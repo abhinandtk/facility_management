@@ -1,0 +1,72 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}My Complaints{% endblock %}
+{% block page_title %}My Complaints{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">View and track all maintenance requests for your apartment.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'complaints:tenant_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Register Complaint</a>
+{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3 p-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by complaint #, location, or description...">
+    </div>
+    <div class="col-md-4">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+      <a href="{% url 'complaints:tenant_list' %}" class="btn btn-light border">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="pk-card">
+  {% if page_obj.object_list %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Complaint #</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ c.complaint_number }}</td>
+              <td>{{ c.category.name }}</td>
+              <td>{{ c.location_within_apartment }}</td>
+              <td><span class="pk-badge {{ c.priority|priority_badge }}">{{ c.get_priority_display }}</span></td>
+              <td><span class="pk-badge {{ c.status|status_badge }}">{{ c.get_status_display }}</span></td>
+              <td class="text-muted small">{{ c.created_at|date:"M d, Y H:i" }}</td>
+              <td class="text-end">
+                <a href="{% url 'complaints:tenant_detail' c.id %}" class="btn btn-sm btn-light border">Details</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 border-top">
+      {% include 'partials/_pagination.html' %}
+    </div>
+  {% else %}
+    {% url 'complaints:tenant_create' as create_url %}
+    {% include 'partials/_empty_state.html' with title='No matching complaints' message='Try clearing your filters or register a new complaint.' cta_url=create_url cta_label='Register Complaint' %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}{{ wo.work_order_number }}{% endblock %}
+{% block breadcrumbs %}<div class="pk-breadcrumb"><a href="{% url 'workorders:supervisor_list' %}">Work Orders</a> / {{ wo.work_order_number }}</div>{% endblock %}
+{% block page_title %}{{ wo.work_order_number }} — {{ complaint.category.name }}{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Complaint {{ complaint.complaint_number }} &middot; Unit {{ complaint.apartment.unit_number }}</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'complaints:supervisor_assign' complaint.id %}" class="btn btn-outline-secondary">Reassign Technician</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Execution Summary</h6>
+        <span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span>
+      </div>
+      <div class="pk-card-body">
+        <div class="row g-3 small mb-3">
+          <div class="col-sm-3"><div class="text-muted">Technician</div><div class="fw-semibold">{{ wo.assigned_technician }}</div></div>
+          <div class="col-sm-3"><div class="text-muted">Arrived At</div><div class="fw-semibold">{{ wo.arrived_at|date:"M d, H:i"|default:"—" }}</div></div>
+          <div class="col-sm-3"><div class="text-muted">Started At</div><div class="fw-semibold">{{ wo.started_at|date:"M d, H:i"|default:"—" }}</div></div>
+          <div class="col-sm-3"><div class="text-muted">Completed At</div><div class="fw-semibold">{{ wo.completed_at|date:"M d, H:i"|default:"—" }}</div></div>
+        </div>
+        {% if wo.diagnosis %}<p class="small"><strong>Diagnosis:</strong> {{ wo.diagnosis }}</p>{% endif %}
+        {% if wo.work_performed %}<p class="small"><strong>Work Performed:</strong> {{ wo.work_performed }}</p>{% endif %}
+        {% if wo.repair_description %}<p class="small"><strong>Repair Description:</strong> {{ wo.repair_description }}</p>{% endif %}
+        {% if wo.completion_notes %}<p class="small mb-0"><strong>Completion Notes:</strong> {{ wo.completion_notes }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if wo.status == 'COMPLETED' %}
+      <div class="pk-card border-primary">
+        <div class="pk-card-header"><h6 class="pk-card-title">Supervisor Verification</h6></div>
+        <div class="pk-card-body">
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Verification Notes / Return Reason</label>
+              <textarea name="verification_notes" class="form-control" rows="3" placeholder="Enter verification remarks or reason for returning work..."></textarea>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" name="action" value="approve" class="btn btn-success">
+                <i class="bi bi-check2-circle me-1"></i> Approve &amp; Mark Resolved
+              </button>
+              <button type="submit" name="action" value="return" class="btn btn-outline-danger">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Return for Further Repair
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Evidence &amp; Work Logs</h6></div>
+      <div class="pk-card-body">
+        {% for log in logs %}
+          <div class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+            <div class="d-flex justify-content-between small">
+              <span class="fw-semibold">{{ log.get_log_type_display }} {% if log.photo_stage %}({{ log.get_photo_stage_display }}){% endif %}</span>
+              <span class="text-muted">{{ log.created_at|date:"M d, H:i" }}</span>
+            </div>
+            {% if log.note %}<div class="small text-secondary mt-1">{{ log.note }}</div>{% endif %}
+            {% if log.photo %}
+              <a href="{{ log.photo.url }}" target="_blank" class="d-inline-block mt-2">
+                <img src="{{ log.photo.url }}" style="height: 84px; width: 84px; object-fit: cover;" class="rounded border">
+              </a>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No work logs recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Materials Used</h6></div>
+      <div class="pk-card-body p-0">
+        {% for m in materials %}
+          <div class="px-3 py-2 border-bottom small d-flex justify-content-between">
+            <span>{{ m.item_name }}</span>
+            <span class="fw-semibold">{{ m.quantity }} {{ m.unit }}</span>
+          </div>
+        {% empty %}
+          <div class="p-3 text-muted small">No materials recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Work Order History</h6></div>
+      <div class="pk-card-body">
+        <div class="pk-timeline">
+          {% for h in history %}
+            <div class="pk-timeline-item">
+              <span class="pk-timeline-dot"></span>
+              <div class="fw-semibold small">{{ h.to_status }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ h.created_at|date:"M d, H:i" }}</div>
+              {% if h.remarks %}<div class="small text-secondary">{{ h.remarks }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

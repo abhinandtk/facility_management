@@ -1,0 +1,160 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}{{ complaint.complaint_number }} — Review{% endblock %}
+{% block breadcrumbs %}<div class="pk-breadcrumb"><a href="{% url 'complaints:supervisor_inbox' %}">Complaint Inbox</a> / {{ complaint.complaint_number }}</div>{% endblock %}
+{% block page_title %}{{ complaint.complaint_number }} — {{ complaint.category.name }}{% endblock %}
+{% block page_subtitle %}
+  <p class="pk-page-subtitle">{{ complaint.property.name }} &middot; {{ complaint.building.name }} &middot; Unit {{ complaint.apartment.unit_number }} ({{ complaint.location_within_apartment }})</p>
+{% endblock %}
+{% block page_actions %}
+  {% if complaint.status in 'APPROVED,ASSIGNED,REOPENED,UNDER_REVIEW' %}
+    <a href="{% url 'complaints:supervisor_assign' complaint.id %}" class="btn btn-primary">
+      <i class="bi bi-person-plus me-1"></i> {% if complaint.active_work_order %}Reassign{% else %}Assign{% endif %} Technician
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Complaint Details</h6>
+        <div class="d-flex gap-2">
+          <span class="pk-badge {{ complaint.priority|priority_badge }}">{{ complaint.get_priority_display }}</span>
+          <span class="pk-badge {{ complaint.status|status_badge }}">{{ complaint.get_status_display }}</span>
+        </div>
+      </div>
+      <div class="pk-card-body">
+        <div class="row g-3 small mb-3">
+          <div class="col-sm-4">
+            <div class="text-muted">Tenant</div>
+            <div class="fw-semibold">{{ complaint.tenant }}</div>
+            <div class="text-muted">{{ complaint.tenant.phone|default:complaint.tenant.email }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Submitted</div>
+            <div class="fw-semibold">{{ complaint.created_at|date:"M d, Y H:i" }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Access &amp; Preferred Visit</div>
+            <div class="fw-semibold">{{ complaint.get_access_availability_display }}</div>
+            <div class="text-muted">{{ complaint.preferred_visit_date|default:"Any date" }} {{ complaint.preferred_visit_time }}</div>
+          </div>
+        </div>
+        <hr>
+        <p class="mb-0">{{ complaint.description }}</p>
+
+        {% if complaint.tenant_additional_info %}
+          <div class="bg-light rounded p-3 mt-3 small">
+            <div class="fw-semibold mb-1">Tenant Additional Info</div>
+            <div style="white-space: pre-line;">{{ complaint.tenant_additional_info }}</div>
+          </div>
+        {% endif %}
+
+        {% if attachments %}
+          <hr>
+          <div class="fw-semibold small mb-2">Attachments</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for att in attachments %}
+              <a href="{{ att.file.url }}" target="_blank"><img src="{{ att.file.url }}" style="height: 88px; width: 88px; object-fit: cover;" class="rounded border"></a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if complaint.status in 'SUBMITTED,UNDER_REVIEW,AWAITING_INFORMATION,REOPENED' %}
+      <div class="pk-card">
+        <div class="pk-card-header"><h6 class="pk-card-title">Supervisor Review Action</h6></div>
+        <div class="pk-card-body">
+          <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Decision</label>
+                {{ form.decision }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Priority</label>
+                {{ form.priority }}
+              </div>
+              <div class="col-12">
+                <label class="form-label">Remarks / Reason</label>
+                {{ form.remarks }}
+              </div>
+            </div>
+            <div class="mt-3">
+              <button type="submit" class="btn btn-primary">Submit Review</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Linked Work Orders</h6></div>
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead>
+            <tr>
+              <th>Work Order #</th>
+              <th>Technician</th>
+              <th>Scheduled</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wo in work_orders %}
+              <tr>
+                <td class="fw-semibold">{{ wo.work_order_number }}</td>
+                <td>{{ wo.assigned_technician|default:"Unassigned" }}</td>
+                <td class="small">{{ wo.scheduled_date|default:"TBD" }} {{ wo.scheduled_time_slot }}</td>
+                <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'workorders:supervisor_detail' wo.id %}" class="btn btn-sm btn-light border">Open</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No work orders created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    {% if complaint.sla_tracking %}
+      <div class="pk-card">
+        <div class="pk-card-header">
+          <h6 class="pk-card-title">SLA Status</h6>
+          <span class="pk-badge {{ complaint.sla_tracking.status_label|sla_badge }}">{{ complaint.sla_tracking.status_label }}</span>
+        </div>
+        <div class="pk-card-body small d-flex flex-column gap-2">
+          <div class="d-flex justify-content-between"><span class="text-muted">Response Due</span><span>{{ complaint.sla_tracking.response_due_at|date:"M d, H:i" }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Arrival Due</span><span>{{ complaint.sla_tracking.arrival_due_at|date:"M d, H:i" }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Resolution Due</span><span>{{ complaint.sla_tracking.resolution_due_at|date:"M d, H:i" }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Remaining</span><strong>{{ complaint.sla_tracking.remaining_resolution_minutes|format_minutes }}</strong></div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Status History</h6></div>
+      <div class="pk-card-body">
+        <div class="pk-timeline">
+          {% for h in history %}
+            <div class="pk-timeline-item">
+              <span class="pk-timeline-dot"></span>
+              <div class="fw-semibold small">{{ h.to_status }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ h.created_at|date:"M d, Y H:i" }} {% if h.changed_by %}by {{ h.changed_by }}{% endif %}</div>
+              {% if h.remarks %}<div class="small text-secondary mt-1">{{ h.remarks }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

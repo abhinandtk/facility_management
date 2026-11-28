@@ -1,0 +1,46 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Buildings{% endblock %}
+{% block page_title %}Building Management{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Manage buildings and blocks across your properties.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead><tr><th>Building</th><th>Property</th><th>Code</th><th>Floors</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in buildings %}
+              <tr>
+                <td class="fw-semibold">{{ b.name }}</td>
+                <td>{{ b.property.name }}</td>
+                <td><code>{{ b.code }}</code></td>
+                <td>{{ b.floors }}</td>
+                <td>{% if b.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No buildings found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Add Building</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2"><label class="form-label small">{{ field.label }}</label>{{ field }}</div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary w-100 mt-2">Save Building</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

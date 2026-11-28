@@ -1,0 +1,162 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Supervisor Dashboard{% endblock %}
+{% block page_title %}Facility Management Dashboard{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Real-time overview of complaints, work orders, technician workload, and SLA compliance.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'complaints:supervisor_inbox' %}" class="btn btn-primary"><i class="bi bi-inbox me-1"></i> Complaint Inbox</a>
+  <a href="{% url 'sla:monitoring' %}" class="btn btn-outline-secondary"><i class="bi bi-stopwatch me-1"></i> SLA Monitor</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Total Complaints' value=total_complaints icon='bi-journal-text' icon_bg='bg-primary-subtle text-primary' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='New / Unreviewed' value=new_complaints icon='bi-bell' icon_bg='bg-info-subtle text-info' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Pending Review' value=pending_review icon='bi-hourglass-split' icon_bg='bg-warning-subtle text-warning' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='In Progress' value=in_progress icon='bi-tools' icon_bg='bg-primary-subtle text-primary' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='Pending Verify' value=pending_verification icon='bi-patch-check' icon_bg='bg-purple text-primary' %}
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    {% include 'partials/_kpi_card.html' with label='SLA Breached' value=sla_breached icon='bi-exclamation-triangle' icon_bg='bg-danger-subtle text-danger' %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="pk-card p-3 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="pk-kpi-label">SLA Compliance</span>
+        <span class="pk-badge badge-soft-emerald">Target &ge; 95%</span>
+      </div>
+      <div class="display-6 fw-bold">{{ sla_compliance }}%</div>
+      <div class="small text-muted mt-1">Average resolution time: <strong>{{ avg_res_hours }} hrs</strong></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="pk-card p-3 h-100">
+      <div class="pk-kpi-label mb-2">Priority Distribution</div>
+      <canvas id="priorityChart" height="130"></canvas>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="pk-card p-3 h-100">
+      <div class="pk-kpi-label mb-2">Technician Workload</div>
+      {% for tech in tech_workload %}
+        <div class="d-flex align-items-center justify-content-between py-1 small {% if not forloop.last %}border-bottom{% endif %}">
+          <span class="fw-medium">{{ tech.user }}</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="pk-badge {{ tech.availability_status|status_badge }}">{{ tech.get_availability_status_display }}</span>
+            <span class="text-muted">{{ tech.active_jobs_count }}/{{ tech.max_concurrent_jobs }}</span>
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-muted small mb-0">No technicians assigned.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Recent Complaints</h6>
+        <a href="{% url 'complaints:supervisor_inbox' %}" class="btn btn-sm btn-outline-secondary">Open Inbox</a>
+      </div>
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead>
+            <tr>
+              <th>Complaint #</th>
+              <th>Property / Unit</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in recent_complaints %}
+              <tr>
+                <td class="fw-semibold">{{ c.complaint_number }}</td>
+                <td>
+                  <div>{{ c.property.name }}</div>
+                  <div class="text-muted small">{{ c.building.name }} &middot; Unit {{ c.apartment.unit_number }}</div>
+                </td>
+                <td>{{ c.category.name }}</td>
+                <td><span class="pk-badge {{ c.priority|priority_badge }}">{{ c.get_priority_display }}</span></td>
+                <td><span class="pk-badge {{ c.status|status_badge }}">{{ c.get_status_display }}</span></td>
+                <td class="text-end">
+                  <a href="{% url 'complaints:supervisor_detail' c.id %}" class="btn btn-sm btn-light border">Review</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No complaints yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Upcoming Scheduled Visits</h6>
+      </div>
+      <div class="pk-card-body p-0">
+        {% for wo in upcoming_visits %}
+          <a href="{% url 'workorders:supervisor_detail' wo.id %}" class="d-block px-3 py-2 border-bottom text-decoration-none">
+            <div class="d-flex justify-content-between">
+              <span class="fw-semibold text-dark small">{{ wo.work_order_number }}</span>
+              <span class="text-primary small">{{ wo.scheduled_date|date:"M d" }}</span>
+            </div>
+            <div class="text-muted small">{{ wo.assigned_technician }} &middot; Unit {{ wo.complaint.apartment.unit_number }}</div>
+          </a>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No upcoming visits scheduled.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ctx = document.getElementById('priorityChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Emergency', 'High', 'Medium', 'Low'],
+      datasets: [{
+        data: [
+          {{ priority_dist.EMERGENCY|default:0 }},
+          {{ priority_dist.HIGH|default:0 }},
+          {{ priority_dist.MEDIUM|default:0 }},
+          {{ priority_dist.LOW|default:0 }}
+        ],
+        backgroundColor: ['#ef4444', '#f97316', '#2563eb', '#94a3b8'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } },
+      cutout: '65%'
+    }
+  });
+});
+</script>
+{% endblock %}

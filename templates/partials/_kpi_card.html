@@ -1,0 +1,14 @@
+<div class="pk-kpi-card">
+  <div class="d-flex align-items-start justify-content-between">
+    <div>
+      <div class="pk-kpi-label">{{ label }}</div>
+      <div class="pk-kpi-value">{{ value }}</div>
+      {% if subtitle %}
+        <div class="text-muted small mt-1">{{ subtitle }}</div>
+      {% endif %}
+    </div>
+    <div class="pk-kpi-icon {{ icon_bg|default:'bg-primary-subtle text-primary' }}">
+      <i class="bi {{ icon|default:'bi-bar-chart' }}"></i>
+    </div>
+  </div>
+</div>

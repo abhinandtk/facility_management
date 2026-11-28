@@ -1,0 +1,64 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Work Orders{% endblock %}
+{% block page_title %}Work Order Management{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Monitor active maintenance jobs, technician progress, and completion verification.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3 p-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search WO #, Complaint #, Technician...">
+    </div>
+    <div class="col-md-4">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+      <a href="{% url 'workorders:supervisor_list' %}" class="btn btn-light border">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="pk-card">
+  {% if page_obj.object_list %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Work Order #</th>
+            <th>Complaint</th>
+            <th>Unit</th>
+            <th>Technician</th>
+            <th>Scheduled</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for wo in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ wo.work_order_number }}</td>
+              <td>{{ wo.complaint.complaint_number }} ({{ wo.complaint.category.name }})</td>
+              <td>Unit {{ wo.complaint.apartment.unit_number }}</td>
+              <td>{{ wo.assigned_technician|default:"Unassigned" }}</td>
+              <td class="small">{{ wo.scheduled_date|default:"TBD" }} {{ wo.scheduled_time_slot }}</td>
+              <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'workorders:supervisor_detail' wo.id %}" class="btn btn-sm btn-light border">Details</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 border-top">{% include 'partials/_pagination.html' %}</div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with title='No work orders' message='Work orders appear here once technicians are assigned to complaints.' %}
+  {% endif %}
+</div>
+{% endblock %}

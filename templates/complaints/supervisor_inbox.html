@@ -1,0 +1,95 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Complaint Inbox{% endblock %}
+{% block page_title %}Complaint Inbox{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Review, prioritize, and assign tenant maintenance complaints.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3 p-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search #, tenant, unit, description...">
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="priority" class="form-select">
+        <option value="">All Priorities</option>
+        {% for val, label in priority_choices %}
+          <option value="{{ val }}" {% if selected_priority == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:'s' %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+      <a href="{% url 'complaints:supervisor_inbox' %}" class="btn btn-light border">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="pk-card">
+  {% if page_obj.object_list %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Complaint #</th>
+            <th>Tenant &amp; Unit</th>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>SLA</th>
+            <th>Submitted</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ c.complaint_number }}</td>
+              <td>
+                <div>{{ c.tenant }}</div>
+                <div class="text-muted small">{{ c.property.name }} &middot; Unit {{ c.apartment.unit_number }}</div>
+              </td>
+              <td>{{ c.category.name }}</td>
+              <td><span class="pk-badge {{ c.priority|priority_badge }}">{{ c.get_priority_display }}</span></td>
+              <td><span class="pk-badge {{ c.status|status_badge }}">{{ c.get_status_display }}</span></td>
+              <td>
+                {% if c.sla_tracking %}
+                  <span class="pk-badge {{ c.sla_tracking.status_label|sla_badge }}">{{ c.sla_tracking.status_label }}</span>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="text-muted small">{{ c.created_at|date:"M d, H:i" }}</td>
+              <td class="text-end">
+                <a href="{% url 'complaints:supervisor_detail' c.id %}" class="btn btn-sm btn-light border">Open</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 border-top">
+      {% include 'partials/_pagination.html' %}
+    </div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with title='Inbox is empty' message='No complaints match the selected filters.' %}
+  {% endif %}
+</div>
+{% endblock %}

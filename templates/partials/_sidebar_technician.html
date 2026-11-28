@@ -1,0 +1,24 @@
+<div class="pk-nav-section">Technician Portal</div>
+<a href="{% url 'workorders:technician_dashboard' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'technician_dashboard' %}active{% endif %}">
+  <i class="bi bi-grid-1x2"></i> Dashboard
+</a>
+<a href="{% url 'workorders:technician_assignments' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'technician_assignments,technician_detail,technician_complete' %}active{% endif %}">
+  <i class="bi bi-clipboard-check"></i> My Assignments
+</a>
+<a href="{% url 'workorders:technician_schedule' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'technician_schedule' %}active{% endif %}">
+  <i class="bi bi-calendar-event"></i> Scheduled Visits
+</a>
+<a href="{% url 'workorders:technician_history' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'technician_history' %}active{% endif %}">
+  <i class="bi bi-clock-history"></i> Work History
+</a>
+
+<div class="pk-nav-section">Account</div>
+<a href="{% url 'notifications:list' %}" class="pk-nav-link {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
+  <i class="bi bi-bell"></i> Notifications
+  {% if unread_notifications_count %}
+    <span class="badge bg-primary rounded-pill ms-auto">{{ unread_notifications_count }}</span>
+  {% endif %}
+</a>
+<a href="{% url 'accounts:profile' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+  <i class="bi bi-person-circle"></i> Profile
+</a>

@@ -1,0 +1,102 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Reports &amp; Analytics{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Operational performance, category trends, SLA compliance, and tenant satisfaction.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'reports:export_csv' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i> Export CSV</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Total Complaints' value=total_complaints icon='bi-journal-text' icon_bg='bg-primary-subtle text-primary' %}</div>
+  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Resolved / Closed' value=resolved_count icon='bi-check2-circle' icon_bg='bg-success-subtle text-success' %}</div>
+  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='SLA Compliance' value=sla_compliance|stringformat:'s%' icon='bi-stopwatch' icon_bg='bg-info-subtle text-info' %}</div>
+  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Avg Tenant Rating' value=avg_rating icon='bi-star-fill' icon_bg='bg-warning-subtle text-warning' %}</div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="pk-card p-3">
+      <h6 class="pk-card-title mb-3">Complaints by Category</h6>
+      <canvas id="categoryChart" height="180"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="pk-card p-3">
+      <h6 class="pk-card-title mb-3">SLA Compliance Breakdown</h6>
+      <canvas id="slaChart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Technician Performance</h6></div>
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead><tr><th>Technician</th><th>Completed Jobs</th><th>Avg Rating</th></tr></thead>
+          <tbody>
+            {% for t in tech_stats %}
+              <tr>
+                <td class="fw-semibold">{{ t.user }}</td>
+                <td>{{ t.total_completed }}</td>
+                <td><i class="bi bi-star-fill text-warning"></i> {{ t.rating_avg }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-muted py-3">No technician metrics yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Recent Tenant Feedback</h6></div>
+      <div class="pk-card-body p-0">
+        {% for fb in recent_feedback %}
+          <div class="px-3 py-2 border-bottom small">
+            <div class="d-flex justify-content-between">
+              <span class="fw-semibold">{{ fb.complaint.complaint_number }} &middot; {{ fb.tenant }}</span>
+              <span class="text-warning fw-semibold">{{ fb.rating }}/5 <i class="bi bi-star-fill"></i></span>
+            </div>
+            <div class="text-secondary">{{ fb.comments|default:"No comments provided." }}</div>
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No tenant feedback submitted yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const catData = {{ by_category_json|safe }};
+  const slaData = {{ sla_summary_json|safe }};
+
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+      labels: catData.map(i => i.category__name),
+      datasets: [{ label: 'Complaints', data: catData.map(i => i.total), backgroundColor: '#2563eb', borderRadius: 6 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('slaChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Met SLA', 'Breached SLA'],
+      datasets: [{ data: [slaData.met, slaData.breached], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0 }]
+    },
+    options: { cutout: '65%' }
+  });
+});
+</script>
+{% endblock %}

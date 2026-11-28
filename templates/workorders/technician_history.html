@@ -1,0 +1,44 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Work History{% endblock %}
+{% block page_title %}Work History{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Completed and verified maintenance jobs.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  {% if page_obj.object_list %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Work Order #</th>
+            <th>Category</th>
+            <th>Unit</th>
+            <th>Labor Time</th>
+            <th>Completed</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for wo in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ wo.work_order_number }}</td>
+              <td>{{ wo.complaint.category.name }}</td>
+              <td>Unit {{ wo.complaint.apartment.unit_number }}</td>
+              <td>{{ wo.labor_minutes }} min</td>
+              <td class="small text-muted">{{ wo.completed_at|date:"M d, Y"|default:"—" }}</td>
+              <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'workorders:technician_detail' wo.id %}" class="btn btn-sm btn-light border">View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 border-top">{% include 'partials/_pagination.html' %}</div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with title='No completed jobs yet' message='Your completed work orders will be archived here.' %}
+  {% endif %}
+</div>
+{% endblock %}

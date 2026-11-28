@@ -1,0 +1,87 @@
+{% extends 'layouts/portal_base.html' %}
+{% block title %}Profile &amp; Settings{% endblock %}
+{% block page_title %}Profile &amp; Settings{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Manage your personal details and contact information.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Personal Information</h6>
+      </div>
+      <div class="pk-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">First Name</label>
+              {{ user_form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last Name</label>
+              {{ user_form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              {{ user_form.email }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              {{ user_form.phone }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Department / Unit</label>
+              {{ detail_form.department }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Emergency Contact</label>
+              {{ detail_form.emergency_contact }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address</label>
+              {{ detail_form.address }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Profile Photo</label>
+              {{ user_form.avatar }}
+            </div>
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="pk-card">
+      <div class="pk-card-header">
+        <h6 class="pk-card-title">Account Summary</h6>
+      </div>
+      <div class="pk-card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="pk-avatar" style="width: 48px; height: 48px; font-size: 1.1rem;">{{ request.user.initials }}</div>
+          <div>
+            <div class="fw-semibold">{{ request.user }}</div>
+            <span class="pk-badge badge-soft-blue">{{ request.user.get_role_display }}</span>
+          </div>
+        </div>
+        {% if tenant_profile and tenant_profile.apartment %}
+          <hr>
+          <div class="small text-muted mb-1">Authorized Apartment</div>
+          <div class="fw-semibold">{{ tenant_profile.apartment }}</div>
+          <div class="small text-secondary">{{ tenant_profile.apartment.building.property.name }}</div>
+        {% endif %}
+        {% if technician_profile %}
+          <hr>
+          <div class="small text-muted mb-1">Technician ID</div>
+          <div class="fw-semibold">{{ technician_profile.employee_id }}</div>
+          <div class="small text-secondary mt-1">Rating: {{ technician_profile.rating_avg }} / 5.00 ({{ technician_profile.total_completed }} jobs)</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

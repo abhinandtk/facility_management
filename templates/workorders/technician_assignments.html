@@ -1,0 +1,57 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}My Assignments{% endblock %}
+{% block page_title %}My Assigned Work Orders{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Tap any work order to check in, log progress, upload photos, or submit completion.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3 p-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <select name="status" class="form-select">
+        <option value="">All Active Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+      <a href="{% url 'workorders:technician_assignments' %}" class="btn btn-light border">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3">
+  {% for wo in page_obj %}
+    <div class="col-md-6 col-xl-4">
+      <div class="pk-card p-3 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="fw-bold">{{ wo.work_order_number }}</span>
+            <span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span>
+          </div>
+          <div class="fw-semibold mb-1">{{ wo.complaint.category.name }} — {{ wo.complaint.location_within_apartment }}</div>
+          <div class="small text-muted mb-2">
+            {{ wo.complaint.property.name }} &middot; {{ wo.complaint.building.name }} &middot; Unit {{ wo.complaint.apartment.unit_number }}
+          </div>
+          <div class="small text-secondary mb-3">
+            <i class="bi bi-calendar3 me-1"></i> {{ wo.scheduled_date|default:"TBD" }} {{ wo.scheduled_time_slot }}
+          </div>
+        </div>
+        <a href="{% url 'workorders:technician_detail' wo.id %}" class="btn btn-primary w-100 pk-tech-action-btn">
+          Open Work Order <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="pk-card">
+        {% include 'partials/_empty_state.html' with title='No active assignments' message='You have no pending or in-progress work orders right now.' %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+<div class="mt-3">{% include 'partials/_pagination.html' %}</div>
+{% endblock %}

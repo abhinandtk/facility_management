@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block body %}
+<div class="pk-shell">
+  <div id="pkSidebarBackdrop" class="pk-sidebar-backdrop"></div>
+
+  <aside id="pkSidebar" class="pk-sidebar">
+    <a href="{% url 'core:dashboard_redirect' %}" class="pk-sidebar-brand">
+      <span class="pk-brand-mark"><i class="bi bi-building-gear"></i></span>
+      <span>PropKeep</span>
+      <span class="badge bg-light text-secondary border ms-auto" style="font-size: 0.65rem;">
+        {{ request.user.get_role_display|truncatewords:1 }}
+      </span>
+    </a>
+
+    <nav class="pk-sidebar-nav">
+      {% if request.user.role == 'TENANT' %}
+        {% include 'partials/_sidebar_tenant.html' %}
+      {% elif request.user.role == 'TECHNICIAN' %}
+        {% include 'partials/_sidebar_technician.html' %}
+      {% else %}
+        {% include 'partials/_sidebar_supervisor.html' %}
+      {% endif %}
+    </nav>
+
+    <div class="pk-sidebar-footer">
+      <div class="d-flex align-items-center gap-2">
+        <div class="pk-avatar">{{ request.user.initials }}</div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="fw-semibold text-truncate" style="font-size: 0.84rem;">{{ request.user }}</div>
+          <div class="text-muted text-truncate" style="font-size: 0.75rem;">{{ request.user.email|default:request.user.username }}</div>
+        </div>
+        <a href="{% url 'accounts:logout' %}" class="btn btn-sm btn-outline-secondary" title="Sign out">
+          <i class="bi bi-box-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="pk-main">
+    {% include 'partials/_topbar.html' %}
+
+    <main class="pk-content">
+      {% if messages %}
+        <div class="mb-3">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show pk-toast py-2 px-3 mb-2 shadow-sm" role="alert">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi {% if 'success' in message.tags %}bi-check-circle-fill{% elif 'error' in message.tags or 'danger' in message.tags %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                <span>{{ message }}</span>
+              </div>
+              <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block breadcrumbs %}{% endblock %}
+
+      <div class="pk-page-header">
+        <div>
+          <h1 class="pk-page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+          {% block page_subtitle %}{% endblock %}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% block page_actions %}{% endblock %}
+        </div>
+      </div>
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

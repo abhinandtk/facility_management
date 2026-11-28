@@ -1,0 +1,41 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Scheduled Visits{% endblock %}
+{% block page_title %}Scheduled Visits{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Your upcoming apartment maintenance visits.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  {% if visits %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Date &amp; Time</th>
+            <th>Work Order #</th>
+            <th>Location</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for wo in visits %}
+            <tr>
+              <td class="fw-semibold">{{ wo.scheduled_date|date:"M d, Y" }} <div class="text-muted small">{{ wo.scheduled_time_slot }}</div></td>
+              <td>{{ wo.work_order_number }}</td>
+              <td>{{ wo.complaint.building.name }} &middot; Unit {{ wo.complaint.apartment.unit_number }}</td>
+              <td>{{ wo.complaint.category.name }}</td>
+              <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'workorders:technician_detail' wo.id %}" class="btn btn-sm btn-primary">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with title='No scheduled visits' message='Upcoming scheduled visits will appear here.' %}
+  {% endif %}
+</div>
+{% endblock %}

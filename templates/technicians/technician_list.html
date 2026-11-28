@@ -1,0 +1,58 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Technicians{% endblock %}
+{% block page_title %}Technician Management{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Manage maintenance technicians, skills, workload, and performance.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'technicians:availability' %}" class="btn btn-outline-secondary">Availability &amp; Schedule</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="pk-card">
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead><tr><th>Technician</th><th>Skills</th><th>Status</th><th>Active Jobs</th><th>Rating</th></tr></thead>
+          <tbody>
+            {% for t in technicians %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ t.user }}</div>
+                  <div class="text-muted small">{{ t.employee_id }} &middot; {{ t.user.phone|default:t.user.email }}</div>
+                </td>
+                <td>
+                  {% for s in t.skills.all %}
+                    <span class="pk-badge badge-soft-slate">{{ s.name }}</span>
+                  {% endfor %}
+                </td>
+                <td><span class="pk-badge {{ t.availability_status|status_badge }}">{{ t.get_availability_status_display }}</span></td>
+                <td>{{ t.active_jobs_count }} / {{ t.max_concurrent_jobs }}</td>
+                <td><i class="bi bi-star-fill text-warning"></i> {{ t.rating_avg }} ({{ t.total_completed }})</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No technicians found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Add Technician</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2"><label class="form-label small">{{ field.label }}</label>{{ field }}</div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary w-100 mt-2">Create Technician</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

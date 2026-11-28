@@ -1,0 +1,95 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Availability &amp; Schedule{% endblock %}
+{% block page_title %}Technician Availability &amp; Schedule{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Update technician availability and monitor scheduled property visits.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="pk-card mb-4">
+      <div class="pk-card-header"><h6 class="pk-card-title">Live Availability</h6></div>
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead><tr><th>Technician</th><th>Current Status</th><th>Update Status</th></tr></thead>
+          <tbody>
+            {% for t in technicians %}
+              <tr>
+                <td class="fw-semibold">{{ t.user }} <span class="text-muted small">({{ t.employee_id }})</span></td>
+                <td><span class="pk-badge {{ t.availability_status|status_badge }}">{{ t.get_availability_status_display }}</span></td>
+                <td>
+                  <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_status">
+                    <input type="hidden" name="technician_id" value="{{ t.id }}">
+                    <select name="availability_status" class="form-select form-select-sm">
+                      {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if t.availability_status == val %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Scheduled Maintenance Visits</h6></div>
+      <div class="pk-table-wrap">
+        <table class="pk-table">
+          <thead><tr><th>Date</th><th>Work Order</th><th>Unit</th><th>Technician</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for wo in scheduled_visits %}
+              <tr>
+                <td class="small">{{ wo.scheduled_date|date:"M d, Y" }}<div class="text-muted">{{ wo.scheduled_time_slot }}</div></td>
+                <td class="fw-semibold">{{ wo.work_order_number }}</td>
+                <td>Unit {{ wo.complaint.apartment.unit_number }}</td>
+                <td>{{ wo.assigned_technician }}</td>
+                <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No upcoming scheduled visits.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">Add Availability / Leave Slot</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_slot">
+          <div class="mb-2">
+            <label class="form-label small">Technician</label>
+            <select name="technician_id" class="form-select">
+              {% for t in technicians %}
+                <option value="{{ t.id }}">{{ t.user }} ({{ t.employee_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2"><label class="form-label small">Date</label><input type="date" name="date" class="form-control" required></div>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label small">Start</label><input type="time" name="start_time" class="form-control" value="08:00" required></div>
+            <div class="col"><label class="form-label small">End</label><input type="time" name="end_time" class="form-control" value="17:00" required></div>
+          </div>
+          <div class="form-check mb-2">
+            <input type="checkbox" name="is_available" class="form-check-input" checked id="slotAvail">
+            <label class="form-check-label small" for="slotAvail">Available for dispatch</label>
+          </div>
+          <div class="mb-3"><label class="form-label small">Notes</label><input type="text" name="notes" class="form-control" placeholder="Shift or leave details"></div>
+          <button type="submit" class="btn btn-primary w-100">Save Slot</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

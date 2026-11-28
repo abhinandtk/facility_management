@@ -1,0 +1,56 @@
+<div class="pk-nav-section">Overview</div>
+<a href="{% url 'complaints:supervisor_dashboard' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'supervisor_dashboard' %}active{% endif %}">
+  <i class="bi bi-grid-1x2"></i> Dashboard
+</a>
+<a href="{% url 'complaints:supervisor_inbox' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'supervisor_inbox,supervisor_detail,supervisor_assign' %}active{% endif %}">
+  <i class="bi bi-inbox"></i> Complaint Inbox
+</a>
+<a href="{% url 'workorders:supervisor_list' %}" class="pk-nav-link {% if request.resolver_match.app_name == 'workorders' %}active{% endif %}">
+  <i class="bi bi-wrench-adjustable-circle"></i> Work Orders
+</a>
+
+<div class="pk-nav-section">Operations & SLA</div>
+<a href="{% url 'technicians:list' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'list,detail,create' and request.resolver_match.app_name == 'technicians' %}active{% endif %}">
+  <i class="bi bi-people"></i> Technicians
+</a>
+<a href="{% url 'technicians:availability' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'availability' %}active{% endif %}">
+  <i class="bi bi-calendar-check"></i> Availability & Schedule
+</a>
+<a href="{% url 'sla:monitoring' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'monitoring' %}active{% endif %}">
+  <i class="bi bi-stopwatch"></i> SLA Monitoring
+</a>
+<a href="{% url 'sla:overdue' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'overdue' %}active{% endif %}">
+  <i class="bi bi-exclamation-octagon"></i> Overdue Complaints
+</a>
+<a href="{% url 'reports:analytics' %}" class="pk-nav-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+  <i class="bi bi-bar-chart-line"></i> Reports & Analytics
+</a>
+
+<div class="pk-nav-section">Administration</div>
+<a href="{% url 'properties:property_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'property_list' %}active{% endif %}">
+  <i class="bi bi-buildings"></i> Properties
+</a>
+<a href="{% url 'properties:building_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'building_list' %}active{% endif %}">
+  <i class="bi bi-building"></i> Buildings
+</a>
+<a href="{% url 'properties:apartment_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'apartment_list' %}active{% endif %}">
+  <i class="bi bi-door-closed"></i> Apartments
+</a>
+<a href="{% url 'complaints:category_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">
+  <i class="bi bi-tags"></i> Categories
+</a>
+<a href="{% url 'sla:config' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'config' %}active{% endif %}">
+  <i class="bi bi-sliders"></i> SLA Configuration
+</a>
+<a href="{% url 'properties:user_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
+  <i class="bi bi-person-gear"></i> User Management
+</a>
+<a href="{% url 'notifications:list' %}" class="pk-nav-link {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
+  <i class="bi bi-bell"></i> Notifications
+  {% if unread_notifications_count %}
+    <span class="badge bg-primary rounded-pill ms-auto">{{ unread_notifications_count }}</span>
+  {% endif %}
+</a>
+<a href="{% url 'accounts:profile' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+  <i class="bi bi-gear"></i> Profile & Settings
+</a>

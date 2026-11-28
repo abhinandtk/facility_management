@@ -1,0 +1,36 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Stay updated on complaint progress, assignments, and SLA alerts.</p>{% endblock %}
+{% block page_actions %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="mark_all_read">
+    <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all me-1"></i> Mark All Read</button>
+  </form>
+{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  {% if page_obj.object_list %}
+    <div class="list-group list-group-flush">
+      {% for n in page_obj %}
+        <a href="{% url 'notifications:read_and_go' n.id %}" class="list-group-item list-group-item-action py-3 {% if not n.is_read %}bg-light{% endif %}">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="fw-semibold">
+              {% if not n.is_read %}<span class="badge bg-primary me-1">New</span>{% endif %}
+              {{ n.title }}
+            </div>
+            <span class="small text-muted">{{ n.created_at|date:"M d, H:i" }}</span>
+          </div>
+          <div class="small text-secondary mt-1">{{ n.message }}</div>
+        </a>
+      {% endfor %}
+    </div>
+    <div class="p-3 border-top">{% include 'partials/_pagination.html' %}</div>
+  {% else %}
+    {% include 'partials/_empty_state.html' with icon='bi-bell-slash' title='No notifications' message='You are all caught up!' %}
+  {% endif %}
+</div>
+{% endblock %}
