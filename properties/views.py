@@ -1,9 +1,10 @@
 from django import forms
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.forms import SupervisorUserCreateForm
-from accounts.models import User
+from accounts.forms import SupervisorUserCreateForm, SupervisorUserEditForm
+from accounts.models import User, UserProfile
 from core.permissions import get_supervisor_properties, role_required
 from properties.models import Apartment, Building, Property, TenantProfile
 
@@ -55,7 +56,7 @@ class ApartmentForm(forms.ModelForm):
 
 @role_required('SUPERVISOR', 'ADMIN')
 def property_list(request):
-    props = get_supervisor_properties(request.user)
+    props = Property.objects.all().order_by('name')
     if request.method == 'POST':
         form = PropertyForm(request.POST)
         if form.is_valid():
@@ -65,7 +66,32 @@ def property_list(request):
             return redirect('properties:property_list')
     else:
         form = PropertyForm()
-    return render(request, 'properties/property_list.html', {'properties': props, 'form': form})
+    page_obj = Paginator(props, 10).get_page(request.GET.get('page'))
+    return render(request, 'properties/property_list.html', {'properties': page_obj, 'page_obj': page_obj, 'form': form})
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def property_edit(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    if request.method == 'POST':
+        form = PropertyForm(request.POST, instance=prop)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Property "{prop.name}" updated.')
+        else:
+            messages.error(request, 'Could not update property. Please check the form fields.')
+    return redirect('properties:property_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def property_toggle_active(request, pk):
+    if request.method == 'POST':
+        prop = get_object_or_404(Property, pk=pk)
+        prop.is_active = not prop.is_active
+        prop.save(update_fields=['is_active'])
+        state = 'activated' if prop.is_active else 'deactivated'
+        messages.success(request, f'Property "{prop.name}" {state}.')
+    return redirect('properties:property_list')
 
 
 @role_required('SUPERVISOR', 'ADMIN')
@@ -81,7 +107,35 @@ def building_list(request):
     else:
         form = BuildingForm()
         form.fields['property'].queryset = props
-    return render(request, 'properties/building_list.html', {'buildings': buildings, 'form': form})
+    page_obj = Paginator(buildings, 12).get_page(request.GET.get('page'))
+    return render(request, 'properties/building_list.html', {'buildings': page_obj, 'page_obj': page_obj, 'form': form})
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def building_edit(request, pk):
+    props = get_supervisor_properties(request.user)
+    b = get_object_or_404(Building, pk=pk, property__in=props)
+    if request.method == 'POST':
+        form = BuildingForm(request.POST, instance=b)
+        form.fields['property'].queryset = props
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Building "{b.name}" updated.')
+        else:
+            messages.error(request, 'Could not update building. Please check the form fields.')
+    return redirect('properties:building_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def building_toggle_active(request, pk):
+    if request.method == 'POST':
+        props = get_supervisor_properties(request.user)
+        b = get_object_or_404(Building, pk=pk, property__in=props)
+        b.is_active = not b.is_active
+        b.save(update_fields=['is_active'])
+        state = 'activated' if b.is_active else 'deactivated'
+        messages.success(request, f'Building "{b.name}" {state}.')
+    return redirect('properties:building_list')
 
 
 @role_required('SUPERVISOR', 'ADMIN')
@@ -97,28 +151,213 @@ def apartment_list(request):
     else:
         form = ApartmentForm()
         form.fields['building'].queryset = Building.objects.filter(property__in=props)
-    return render(request, 'properties/apartment_list.html', {'apartments': apartments, 'form': form})
+    page_obj = Paginator(apartments, 15).get_page(request.GET.get('page'))
+    return render(request, 'properties/apartment_list.html', {'apartments': page_obj, 'page_obj': page_obj, 'form': form})
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def apartment_edit(request, pk):
+    props = get_supervisor_properties(request.user)
+    apt = get_object_or_404(Apartment, pk=pk, building__property__in=props)
+    if request.method == 'POST':
+        form = ApartmentForm(request.POST, instance=apt)
+        form.fields['building'].queryset = Building.objects.filter(property__in=props)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Apartment "{apt.unit_number}" updated.')
+        else:
+            messages.error(request, 'Could not update apartment. Please check the form fields.')
+    return redirect('properties:apartment_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def apartment_toggle_active(request, pk):
+    if request.method == 'POST':
+        props = get_supervisor_properties(request.user)
+        apt = get_object_or_404(Apartment, pk=pk, building__property__in=props)
+        apt.is_active = not apt.is_active
+        apt.save(update_fields=['is_active'])
+        state = 'activated' if apt.is_active else 'deactivated'
+        messages.success(request, f'Apartment "{apt.unit_number}" {state}.')
+    return redirect('properties:apartment_list')
+
+
+class TenantCreateForm(forms.ModelForm):
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        required=True,
+    )
+    apartment = forms.ModelChoiceField(
+        queryset=Apartment.objects.none(),
+        required=True,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email', 'phone', 'is_active']
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, apartments=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if apartments is not None:
+            self.fields['apartment'].queryset = apartments
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.role = User.Role.TENANT
+        user.set_password(self.cleaned_data['password'])
+        if commit:
+            user.save()
+            UserProfile.objects.get_or_create(user=user)
+            TenantProfile.objects.update_or_create(
+                user=user,
+                defaults={'apartment': self.cleaned_data['apartment']},
+            )
+        return user
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def tenant_list(request):
+    props = get_supervisor_properties(request.user)
+    apartments = Apartment.objects.filter(
+        building__property__in=props,
+        is_active=True,
+    ).select_related('building', 'building__property')
+    tenants = User.objects.filter(role=User.Role.TENANT).select_related(
+        'tenant_profile__apartment__building__property'
+    ).order_by('first_name', 'last_name', 'username')
+    if request.method == 'POST':
+        form = TenantCreateForm(request.POST, apartments=apartments)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, f'Tenant "{user.username}" created.')
+            return redirect('properties:tenant_list')
+    else:
+        form = TenantCreateForm(apartments=apartments)
+    page_obj = Paginator(tenants, 15).get_page(request.GET.get('page'))
+    return render(request, 'properties/tenant_list.html', {
+        'tenants': page_obj,
+        'page_obj': page_obj,
+        'form': form,
+    })
+
+
+class TenantEditForm(forms.ModelForm):
+    apartment = forms.ModelChoiceField(
+        queryset=Apartment.objects.none(),
+        required=True,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    class Meta:
+        model = User
+        fields = ['first_name', 'last_name', 'email', 'phone', 'is_active']
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, apartments=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if apartments is not None:
+            self.fields['apartment'].queryset = apartments
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            TenantProfile.objects.update_or_create(
+                user=user,
+                defaults={'apartment': self.cleaned_data['apartment']},
+            )
+        return user
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def tenant_edit(request, pk):
+    props = get_supervisor_properties(request.user)
+    apartments = Apartment.objects.filter(
+        building__property__in=props,
+        is_active=True,
+    ).select_related('building', 'building__property')
+    tenant = get_object_or_404(User, pk=pk, role=User.Role.TENANT)
+    if request.method == 'POST':
+        form = TenantEditForm(request.POST, instance=tenant, apartments=apartments)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Tenant "{tenant.username}" updated.')
+        else:
+            messages.error(request, 'Could not update tenant. Please check the form fields.')
+    return redirect('properties:tenant_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def tenant_toggle_active(request, pk):
+    if request.method == 'POST':
+        tenant = get_object_or_404(User, pk=pk, role=User.Role.TENANT)
+        tenant.is_active = not tenant.is_active
+        tenant.save(update_fields=['is_active'])
+        state = 'activated' if tenant.is_active else 'deactivated'
+        messages.success(request, f'Tenant "{tenant.username}" {state}.')
+    return redirect('properties:tenant_list')
 
 
 @role_required('SUPERVISOR', 'ADMIN')
 def user_list(request):
-    props = get_supervisor_properties(request.user)
-    users = User.objects.all().order_by('role', 'first_name')
-    apartments = Apartment.objects.filter(building__property__in=props).select_related('building')
+    users = User.objects.exclude(
+        role__in=[User.Role.TECHNICIAN, User.Role.TENANT]
+    ).order_by('role', 'first_name')
     if request.method == 'POST':
         form = SupervisorUserCreateForm(request.POST)
-        apt_id = request.POST.get('apartment_id')
         if form.is_valid():
             user = form.save()
-            if user.role == User.Role.TENANT and apt_id:
-                apt = Apartment.objects.filter(pk=apt_id).first()
-                TenantProfile.objects.update_or_create(user=user, defaults={'apartment': apt})
             messages.success(request, f'User "{user.username}" created.')
             return redirect('properties:user_list')
     else:
         form = SupervisorUserCreateForm()
+    page_obj = Paginator(users, 15).get_page(request.GET.get('page'))
     return render(request, 'properties/user_list.html', {
-        'users': users,
+        'users': page_obj,
+        'page_obj': page_obj,
         'form': form,
-        'apartments': apartments,
     })
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def user_edit(request, pk):
+    target_user = get_object_or_404(
+        User.objects.exclude(role__in=[User.Role.TECHNICIAN, User.Role.TENANT]),
+        pk=pk,
+    )
+    if request.method == 'POST':
+        form = SupervisorUserEditForm(request.POST, instance=target_user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'User "{target_user.username}" updated.')
+        else:
+            messages.error(request, 'Could not update user. Please check the form fields.')
+    return redirect('properties:user_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def user_toggle_active(request, pk):
+    if request.method == 'POST':
+        target_user = get_object_or_404(
+            User.objects.exclude(role__in=[User.Role.TECHNICIAN, User.Role.TENANT]),
+            pk=pk,
+        )
+        target_user.is_active = not target_user.is_active
+        target_user.save(update_fields=['is_active'])
+        state = 'activated' if target_user.is_active else 'deactivated'
+        messages.success(request, f'User "{target_user.username}" {state}.')
+    return redirect('properties:user_list')

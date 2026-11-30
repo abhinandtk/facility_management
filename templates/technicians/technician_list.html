@@ -6,53 +6,180 @@
 {% block page_subtitle %}<p class="pk-page-subtitle">Manage maintenance technicians, skills, workload, and performance.</p>{% endblock %}
 {% block page_actions %}
   <a href="{% url 'technicians:availability' %}" class="btn btn-outline-secondary">Availability &amp; Schedule</a>
+  <button type="button" class="btn btn-primary" id="openCreateTechnicianBtn" data-bs-toggle="modal" data-bs-target="#technicianModal">
+    <i class="bi bi-plus-lg me-1"></i> Create Technician
+  </button>
 {% endblock %}
 
 {% block content %}
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="pk-card">
-      <div class="pk-table-wrap">
-        <table class="pk-table">
-          <thead><tr><th>Technician</th><th>Skills</th><th>Status</th><th>Active Jobs</th><th>Rating</th></tr></thead>
-          <tbody>
-            {% for t in technicians %}
-              <tr>
-                <td>
-                  <div class="fw-semibold">{{ t.user }}</div>
-                  <div class="text-muted small">{{ t.employee_id }} &middot; {{ t.user.phone|default:t.user.email }}</div>
-                </td>
-                <td>
-                  {% for s in t.skills.all %}
-                    <span class="pk-badge badge-soft-slate">{{ s.name }}</span>
-                  {% endfor %}
-                </td>
-                <td><span class="pk-badge {{ t.availability_status|status_badge }}">{{ t.get_availability_status_display }}</span></td>
-                <td>{{ t.active_jobs_count }} / {{ t.max_concurrent_jobs }}</td>
-                <td><i class="bi bi-star-fill text-warning"></i> {{ t.rating_avg }} ({{ t.total_completed }})</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="5" class="text-center text-muted py-4">No technicians found.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+<div class="pk-card">
+  <div class="pk-table-wrap">
+    <table class="pk-table">
+      <thead><tr><th>Technician</th><th>Skills</th><th>Status</th><th>Active Jobs</th><th>Rating</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in technicians %}
+          <tr>
+            <td>
+              <div class="fw-semibold">
+                {{ t.user }}
+                {% if not t.user.is_active %}
+                  <span class="pk-badge badge-soft-slate ms-1">Inactive</span>
+                {% endif %}
+              </div>
+              <div class="text-muted small">{{ t.employee_id }} &middot; {{ t.user.phone|default:t.user.email }}</div>
+            </td>
+            <td>
+              {% for s in t.skills.all %}
+                <span class="pk-badge badge-soft-slate">{{ s.name }}</span>
+              {% endfor %}
+            </td>
+            <td><span class="pk-badge {{ t.availability_status|status_badge }}">{{ t.get_availability_status_display }}</span></td>
+            <td>{{ t.active_jobs_count }} / {{ t.max_concurrent_jobs }}</td>
+            <td><i class="bi bi-star-fill text-warning"></i> {{ t.rating_avg }} ({{ t.total_completed }})</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary js-edit-technician"
+                  data-edit-url="{% url 'technicians:edit' t.id %}"
+                  data-first-name="{{ t.user.first_name }}"
+                  data-last-name="{{ t.user.last_name }}"
+                  data-email="{{ t.user.email }}"
+                  data-phone="{{ t.user.phone }}"
+                  data-employee-id="{{ t.employee_id }}"
+                  data-max-jobs="{{ t.max_concurrent_jobs }}"
+                  data-status="{{ t.availability_status }}"
+                  data-active="{{ t.user.is_active|yesno:'true,false' }}"
+                  data-skills="{% for s in t.skills.all %}{{ s.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                >Edit</button>
+                <form method="post" action="{% url 'technicians:toggle_active' t.id %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if t.user.is_active %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No technicians found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
+  {% include 'partials/_pagination.html' %}
+</div>
 
-  <div class="col-lg-4">
-    <div class="pk-card">
-      <div class="pk-card-header"><h6 class="pk-card-title">Add Technician</h6></div>
-      <div class="pk-card-body">
-        <form method="post">
+<div class="modal fade" id="technicianModal" tabindex="-1" aria-labelledby="technicianModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="technicianModalLabel">Create Technician</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="technicianModalForm" method="post" action="{% url 'technicians:list' %}">
           {% csrf_token %}
           {% for field in form %}
-            <div class="mb-2"><label class="form-label small">{{ field.label }}</label>{{ field }}</div>
+            <div class="mb-2 {% if field.name == 'username' or field.name == 'password' %}js-create-only{% endif %}">
+              <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+            </div>
           {% endfor %}
-          <button type="submit" class="btn btn-primary w-100 mt-2">Create Technician</button>
+
+          <div class="mb-2 js-edit-only d-none">
+            <label class="form-label small" for="id_edit_availability_status">Availability status</label>
+            <select name="availability_status" id="id_edit_availability_status" class="form-select" disabled>
+              {% for val, label in availability_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-check mb-2 js-edit-only d-none">
+            <input type="checkbox" name="is_active" id="id_edit_is_active" class="form-check-input" disabled>
+            <label class="form-check-label" for="id_edit_is_active">Is active</label>
+          </div>
         </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="technicianModalForm" id="technicianModalSubmitBtn" class="btn btn-primary">Create Technician</button>
       </div>
     </div>
   </div>
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var modalEl = document.getElementById('technicianModal');
+    if (!modalEl || !window.bootstrap) return;
+
+    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var form = document.getElementById('technicianModalForm');
+    var titleEl = document.getElementById('technicianModalLabel');
+    var submitBtn = document.getElementById('technicianModalSubmitBtn');
+    var createOnlyEls = modalEl.querySelectorAll('.js-create-only');
+    var editOnlyEls = modalEl.querySelectorAll('.js-edit-only');
+
+    function setGroupVisible(els, visible) {
+      els.forEach(function (el) {
+        el.classList.toggle('d-none', !visible);
+        el.querySelectorAll('input, select, textarea').forEach(function (input) {
+          input.disabled = !visible;
+        });
+      });
+    }
+
+    function openCreateMode() {
+      form.action = "{% url 'technicians:list' %}";
+      form.reset();
+      titleEl.textContent = 'Create Technician';
+      submitBtn.textContent = 'Create Technician';
+      setGroupVisible(createOnlyEls, true);
+      setGroupVisible(editOnlyEls, false);
+    }
+
+    var createBtn = document.getElementById('openCreateTechnicianBtn');
+    if (createBtn) {
+      createBtn.addEventListener('click', openCreateMode);
+    }
+
+    document.querySelectorAll('.js-edit-technician').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        form.action = btn.dataset.editUrl;
+        titleEl.textContent = 'Edit Technician';
+        submitBtn.textContent = 'Save Changes';
+        setGroupVisible(createOnlyEls, false);
+        setGroupVisible(editOnlyEls, true);
+
+        form.querySelector('[name="first_name"]').value = btn.dataset.firstName || '';
+        form.querySelector('[name="last_name"]').value = btn.dataset.lastName || '';
+        form.querySelector('[name="email"]').value = btn.dataset.email || '';
+        form.querySelector('[name="phone"]').value = btn.dataset.phone || '';
+        form.querySelector('[name="employee_id"]').value = btn.dataset.employeeId || '';
+        form.querySelector('[name="max_concurrent_jobs"]').value = btn.dataset.maxJobs || '4';
+        document.getElementById('id_edit_availability_status').value = btn.dataset.status || 'AVAILABLE';
+        document.getElementById('id_edit_is_active').checked = btn.dataset.active === 'true';
+
+        var selectedSkills = (btn.dataset.skills || '').split(',').filter(Boolean);
+        var skillsSelect = form.querySelector('[name="skills"]');
+        if (skillsSelect) {
+          Array.from(skillsSelect.options).forEach(function (opt) {
+            opt.selected = selectedSkills.indexOf(opt.value) !== -1;
+          });
+        }
+
+        modal.show();
+      });
+    });
+
+    {% if form.errors %}
+    openCreateMode();
+    modal.show();
+    {% endif %}
+  });
+</script>
 {% endblock %}

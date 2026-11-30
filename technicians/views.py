@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -26,6 +27,44 @@ class TechnicianCreateForm(forms.Form):
         initial=4,
         widget=forms.NumberInput(attrs={'class': 'form-control'}),
     )
+
+
+class TechnicianEditForm(forms.Form):
+    first_name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
+    last_name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control'}))
+    phone = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    employee_id = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
+    skills = forms.ModelMultipleChoiceField(
+        queryset=TechnicianSkill.objects.all(),
+        required=False,
+        widget=forms.SelectMultiple(attrs={'class': 'form-select'}),
+    )
+    max_concurrent_jobs = forms.IntegerField(
+        min_value=1,
+        widget=forms.NumberInput(attrs={'class': 'form-control'}),
+    )
+    availability_status = forms.ChoiceField(
+        choices=TechnicianProfile.AvailabilityStatus.choices,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    is_active = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+
+    def __init__(self, *args, profile=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.profile = profile
+
+    def clean_employee_id(self):
+        emp_id = self.cleaned_data['employee_id']
+        qs = TechnicianProfile.objects.filter(employee_id=emp_id)
+        if self.profile is not None:
+            qs = qs.exclude(pk=self.profile.pk)
+        if qs.exists():
+            raise forms.ValidationError('A technician with this employee ID already exists.')
+        return emp_id
 
 
 @role_required('SUPERVISOR', 'ADMIN')
@@ -59,10 +98,71 @@ def technician_list(request):
     else:
         form = TechnicianCreateForm()
 
+    page_obj = Paginator(technicians, 12).get_page(request.GET.get('page'))
     return render(request, 'technicians/technician_list.html', {
-        'technicians': technicians,
+        'technicians': page_obj,
+        'page_obj': page_obj,
+        'form': form,
+        'availability_choices': TechnicianProfile.AvailabilityStatus.choices,
+    })
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def technician_edit(request, pk):
+    tp = get_object_or_404(
+        TechnicianProfile.objects.select_related('user').prefetch_related('skills'),
+        pk=pk,
+    )
+    if request.method == 'POST':
+        form = TechnicianEditForm(request.POST, profile=tp)
+        if form.is_valid():
+            cd = form.cleaned_data
+            user = tp.user
+            user.first_name = cd['first_name']
+            user.last_name = cd['last_name']
+            user.email = cd['email']
+            user.phone = cd['phone']
+            user.is_active = cd['is_active']
+            user.save(update_fields=['first_name', 'last_name', 'email', 'phone', 'is_active'])
+
+            tp.employee_id = cd['employee_id']
+            tp.max_concurrent_jobs = cd['max_concurrent_jobs']
+            tp.availability_status = cd['availability_status']
+            tp.save(update_fields=['employee_id', 'max_concurrent_jobs', 'availability_status'])
+            tp.skills.set(cd['skills'])
+
+            messages.success(request, f'Technician {user} updated.')
+            return redirect('technicians:list')
+    else:
+        form = TechnicianEditForm(
+            profile=tp,
+            initial={
+                'first_name': tp.user.first_name,
+                'last_name': tp.user.last_name,
+                'email': tp.user.email,
+                'phone': tp.user.phone,
+                'employee_id': tp.employee_id,
+                'skills': tp.skills.all(),
+                'max_concurrent_jobs': tp.max_concurrent_jobs,
+                'availability_status': tp.availability_status,
+                'is_active': tp.user.is_active,
+            },
+        )
+    return render(request, 'technicians/technician_edit.html', {
+        'technician': tp,
         'form': form,
     })
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def technician_toggle_active(request, pk):
+    if request.method == 'POST':
+        tp = get_object_or_404(TechnicianProfile.objects.select_related('user'), pk=pk)
+        tp.user.is_active = not tp.user.is_active
+        tp.user.save(update_fields=['is_active'])
+        state = 'activated' if tp.user.is_active else 'deactivated'
+        messages.success(request, f'Technician {tp.user} {state}.')
+    return redirect('technicians:list')
 
 
 @role_required('SUPERVISOR', 'ADMIN')

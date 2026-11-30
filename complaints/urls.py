@@ -18,4 +18,6 @@ urlpatterns = [
     path('supervisor/complaints/<uuid:pk>/', views.supervisor_detail, name='supervisor_detail'),
     path('supervisor/complaints/<uuid:pk>/assign/', views.supervisor_assign, name='supervisor_assign'),
     path('supervisor/categories/', views.category_list, name='category_list'),
+    path('supervisor/categories/<uuid:pk>/edit/', views.category_edit, name='category_edit'),
+    path('supervisor/categories/<uuid:pk>/toggle-active/', views.category_toggle_active, name='category_toggle_active'),
 ]

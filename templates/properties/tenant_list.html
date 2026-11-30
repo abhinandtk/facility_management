@@ -1,0 +1,117 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Tenants{% endblock %}
+{% block page_title %}Tenants{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Create and manage tenant accounts and apartment assignments.</p>{% endblock %}
+{% block page_actions %}
+  <button type="button" class="btn btn-primary" id="openCreateTenantBtn" data-bs-toggle="modal" data-bs-target="#tenantModal">
+    <i class="bi bi-plus-lg me-1"></i> Create Tenant
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="pk-card">
+  <div class="pk-table-wrap">
+    <table class="pk-table">
+      <thead><tr><th>Tenant</th><th>Username</th><th>Apartment</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in tenants %}
+          <tr>
+            <td class="fw-semibold">{{ t }}</td>
+            <td><code>{{ t.username }}</code></td>
+            <td class="small">{{ t.tenant_profile.apartment|default:"Unassigned" }}</td>
+            <td class="small text-muted">{{ t.email|default:"—" }}</td>
+            <td>{% if t.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary js-edit-tenant"
+                  data-edit-url="{% url 'properties:tenant_edit' t.id %}"
+                  data-first-name="{{ t.first_name }}"
+                  data-last-name="{{ t.last_name }}"
+                  data-email="{{ t.email }}"
+                  data-phone="{{ t.phone }}"
+                  data-apartment-id="{{ t.tenant_profile.apartment_id|default:'' }}"
+                  data-is-active="{{ t.is_active|yesno:'true,false' }}"
+                >Edit</button>
+                <form method="post" action="{% url 'properties:tenant_toggle_active' t.id %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if t.is_active %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No tenants found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'partials/_pagination.html' %}
+</div>
+
+<div class="modal fade" id="tenantModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create Tenant</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="tenantModalForm" method="post" action="{% url 'properties:tenant_list' %}">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2 {% if field.name == 'username' or field.name == 'password' %}js-create-only{% endif %}">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="tenantModalForm" class="btn btn-primary">Create Tenant</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    pkInitCrudModal({
+      modalId: 'tenantModal',
+      createBtnId: 'openCreateTenantBtn',
+      createUrl: "{% url 'properties:tenant_list' %}",
+      createTitle: 'Create Tenant',
+      createSubmitText: 'Create Tenant',
+      editTitle: 'Edit Tenant',
+      editSubmitText: 'Save Changes',
+      editBtnSelector: '.js-edit-tenant',
+      hasCreateErrors: {% if form.errors %}true{% else %}false{% endif %},
+      fillEditFields: function (form, btn) {
+        form.querySelector('[name="first_name"]').value = btn.dataset.firstName || '';
+        form.querySelector('[name="last_name"]').value = btn.dataset.lastName || '';
+        form.querySelector('[name="email"]').value = btn.dataset.email || '';
+        form.querySelector('[name="phone"]').value = btn.dataset.phone || '';
+        form.querySelector('[name="apartment"]').value = btn.dataset.apartmentId || '';
+        form.querySelector('[name="is_active"]').checked = btn.dataset.isActive === 'true';
+      }
+    });
+  });
+</script>
+{% endblock %}

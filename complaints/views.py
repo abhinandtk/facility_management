@@ -416,7 +416,33 @@ def category_list(request):
             return redirect('complaints:category_list')
     else:
         form = ComplaintCategoryForm()
+    page_obj = Paginator(categories, 12).get_page(request.GET.get('page'))
     return render(request, 'complaints/category_list.html', {
-        'categories': categories,
+        'categories': page_obj,
+        'page_obj': page_obj,
         'form': form,
     })
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def category_edit(request, pk):
+    category = get_object_or_404(ComplaintCategory, pk=pk)
+    if request.method == 'POST':
+        form = ComplaintCategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Category "{category.name}" updated.')
+        else:
+            messages.error(request, 'Could not update category. Please check the form fields.')
+    return redirect('complaints:category_list')
+
+
+@role_required('SUPERVISOR', 'ADMIN')
+def category_toggle_active(request, pk):
+    if request.method == 'POST':
+        category = get_object_or_404(ComplaintCategory, pk=pk)
+        category.is_active = not category.is_active
+        category.save(update_fields=['is_active'])
+        state = 'activated' if category.is_active else 'deactivated'
+        messages.success(request, f'Category "{category.name}" {state}.')
+    return redirect('complaints:category_list')

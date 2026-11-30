@@ -58,6 +58,7 @@
         </tbody>
       </table>
     </div>
+    {% include 'partials/_pagination.html' %}
   {% else %}
     {% include 'partials/_empty_state.html' with title='No active SLA timers' message='All complaints are currently resolved or closed.' %}
   {% endif %}

@@ -3,47 +3,121 @@
 {% block title %}Properties{% endblock %}
 {% block page_title %}Property Management{% endblock %}
 {% block page_subtitle %}<p class="pk-page-subtitle">Manage residential properties and communities.</p>{% endblock %}
+{% block page_actions %}
+  <button type="button" class="btn btn-primary" id="openCreatePropertyBtn" data-bs-toggle="modal" data-bs-target="#propertyModal">
+    <i class="bi bi-plus-lg me-1"></i> Create Property
+  </button>
+{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="pk-card">
-      <div class="pk-table-wrap">
-        <table class="pk-table">
-          <thead><tr><th>Name</th><th>Code</th><th>Type</th><th>City</th><th>Status</th></tr></thead>
-          <tbody>
-            {% for p in properties %}
-              <tr>
-                <td class="fw-semibold">{{ p.name }}</td>
-                <td><code>{{ p.code }}</code></td>
-                <td>{{ p.get_property_type_display }}</td>
-                <td>{{ p.city }}</td>
-                <td>{% if p.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="5" class="text-center text-muted py-4">No properties found.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+<div class="pk-card">
+  <div class="pk-table-wrap">
+    <table class="pk-table">
+      <thead><tr><th>Name</th><th>Code</th><th>Type</th><th>City</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in properties %}
+          <tr>
+            <td class="fw-semibold">{{ p.name }}</td>
+            <td><code>{{ p.code }}</code></td>
+            <td>{{ p.get_property_type_display }}</td>
+            <td>{{ p.city }}</td>
+            <td>{% if p.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary js-edit-property"
+                  data-edit-url="{% url 'properties:property_edit' p.id %}"
+                  data-name="{{ p.name }}"
+                  data-code="{{ p.code }}"
+                  data-property-type="{{ p.property_type }}"
+                  data-address="{{ p.address }}"
+                  data-city="{{ p.city }}"
+                  data-state="{{ p.state }}"
+                  data-postal-code="{{ p.postal_code }}"
+                  data-country="{{ p.country }}"
+                  data-is-active="{{ p.is_active|yesno:'true,false' }}"
+                >Edit</button>
+                <form method="post" action="{% url 'properties:property_toggle_active' p.id %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if p.is_active %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No properties found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
-  <div class="col-lg-4">
-    <div class="pk-card">
-      <div class="pk-card-header"><h6 class="pk-card-title">Add Property</h6></div>
-      <div class="pk-card-body">
-        <form method="post">
+  {% include 'partials/_pagination.html' %}
+</div>
+
+<div class="modal fade" id="propertyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create Property</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="propertyModalForm" method="post" action="{% url 'properties:property_list' %}">
           {% csrf_token %}
           {% for field in form %}
             <div class="mb-2">
-              <label class="form-label small">{{ field.label }}</label>
-              {{ field }}
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
             </div>
           {% endfor %}
-          <button type="submit" class="btn btn-primary w-100 mt-2">Save Property</button>
         </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="propertyModalForm" class="btn btn-primary">Create Property</button>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    pkInitCrudModal({
+      modalId: 'propertyModal',
+      createBtnId: 'openCreatePropertyBtn',
+      createUrl: "{% url 'properties:property_list' %}",
+      createTitle: 'Create Property',
+      createSubmitText: 'Create Property',
+      editTitle: 'Edit Property',
+      editSubmitText: 'Save Changes',
+      editBtnSelector: '.js-edit-property',
+      hasCreateErrors: {% if form.errors %}true{% else %}false{% endif %},
+      fillEditFields: function (form, btn) {
+        form.querySelector('[name="name"]').value = btn.dataset.name || '';
+        form.querySelector('[name="code"]').value = btn.dataset.code || '';
+        form.querySelector('[name="property_type"]').value = btn.dataset.propertyType || 'RESIDENTIAL';
+        form.querySelector('[name="address"]').value = btn.dataset.address || '';
+        form.querySelector('[name="city"]').value = btn.dataset.city || '';
+        form.querySelector('[name="state"]').value = btn.dataset.state || '';
+        form.querySelector('[name="postal_code"]').value = btn.dataset.postalCode || '';
+        form.querySelector('[name="country"]').value = btn.dataset.country || '';
+        form.querySelector('[name="is_active"]').checked = btn.dataset.isActive === 'true';
+      }
+    });
+  });
+</script>
 {% endblock %}

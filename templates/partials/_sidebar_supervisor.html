@@ -36,6 +36,9 @@
 <a href="{% url 'properties:apartment_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'apartment_list' %}active{% endif %}">
   <i class="bi bi-door-closed"></i> Apartments
 </a>
+<a href="{% url 'properties:tenant_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'tenant_list' %}active{% endif %}">
+  <i class="bi bi-person-vcard"></i> Tenants
+</a>
 <a href="{% url 'complaints:category_list' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">
   <i class="bi bi-tags"></i> Categories
 </a>

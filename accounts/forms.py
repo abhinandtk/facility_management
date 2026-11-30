@@ -71,6 +71,22 @@ class SupervisorUserCreateForm(forms.ModelForm):
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        excluded_roles = {User.Role.TECHNICIAN, User.Role.TENANT}
+        self.fields['role'].choices = [
+            choice for choice in User.Role.choices
+            if choice[0] not in excluded_roles
+        ]
+
+    def clean_role(self):
+        role = self.cleaned_data.get('role')
+        if role == User.Role.TECHNICIAN:
+            raise forms.ValidationError('Technicians must be created from the Technicians page.')
+        if role == User.Role.TENANT:
+            raise forms.ValidationError('Tenants must be created from the Tenants page.')
+        return role
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.set_password(self.cleaned_data['password'])
@@ -78,3 +94,31 @@ class SupervisorUserCreateForm(forms.ModelForm):
             user.save()
             UserProfile.objects.get_or_create(user=user)
         return user
+
+
+class SupervisorUserEditForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active']
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'role': forms.Select(attrs={'class': 'form-select'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        excluded_roles = {User.Role.TECHNICIAN, User.Role.TENANT}
+        self.fields['role'].choices = [
+            choice for choice in User.Role.choices
+            if choice[0] not in excluded_roles
+        ]
+
+    def clean_role(self):
+        role = self.cleaned_data.get('role')
+        if role in (User.Role.TECHNICIAN, User.Role.TENANT):
+            raise forms.ValidationError('Technicians and Tenants must be managed on their dedicated pages.')
+        return role

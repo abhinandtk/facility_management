@@ -1,0 +1,41 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Edit Technician{% endblock %}
+{% block page_title %}Edit Technician{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Update details, skills, workload limit, and active status for {{ technician.user }}.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'technicians:list' %}" class="btn btn-outline-secondary">Back to Technicians</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="pk-card">
+      <div class="pk-card-header"><h6 class="pk-card-title">{{ technician.user }} ({{ technician.employee_id }})</h6></div>
+      <div class="pk-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{% url 'technicians:list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

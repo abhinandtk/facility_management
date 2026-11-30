@@ -34,6 +34,7 @@
         </tbody>
       </table>
     </div>
+    {% include 'partials/_pagination.html' %}
   {% else %}
     {% include 'partials/_empty_state.html' with icon='bi-check2-circle' title='Zero overdue complaints' message='All open complaints are within their SLA targets.' %}
   {% endif %}

@@ -37,14 +37,11 @@ class RoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
 
 def get_supervisor_properties(user):
-    """Return Property queryset authorized for the supervisor/admin."""
+    """Return active Property queryset authorized for supervisors and admins."""
     from properties.models import Property
 
-    if user.is_superuser or user.role == 'ADMIN':
+    if user.is_superuser or user.role in ('ADMIN', 'SUPERVISOR'):
         return Property.objects.filter(is_active=True)
-    managed = user.managed_properties.filter(is_active=True)
-    if managed.exists():
-        return managed
     return Property.objects.none()
 
 
@@ -59,12 +56,10 @@ def assert_tenant_complaint_access(user, complaint):
 
 
 def assert_supervisor_complaint_access(user, complaint):
-    """Ensure supervisor only accesses complaints within their assigned properties."""
-    if user.is_superuser or user.role == 'ADMIN':
+    """Ensure only supervisors and admins can access supervisor complaint views."""
+    if user.is_superuser or user.role in ('ADMIN', 'SUPERVISOR'):
         return True
-    if user.managed_properties.filter(id=complaint.property_id).exists():
-        return True
-    raise PermissionDenied('You are not assigned to manage this property.')
+    raise PermissionDenied('You do not have supervisor access to this complaint.')
 
 
 def assert_technician_workorder_access(user, work_order):

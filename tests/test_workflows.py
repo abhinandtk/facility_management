@@ -147,6 +147,194 @@ class WorkflowAndSecurityTests(TestCase):
         resp = client.get(reverse('workorders:technician_detail', args=[wo.id]))
         self.assertEqual(resp.status_code, 403)
 
+    def test_unassigned_supervisor_can_access_all_properties_and_complaints(self):
+        other_supervisor = User.objects.create_user(
+            username='sup2', password='pw', role=User.Role.SUPERVISOR
+        )
+        c = ComplaintService.create_complaint(
+            tenant=self.tenant1,
+            apartment=self.apt1,
+            category=self.category,
+            location_within_apartment='Kitchen',
+            description='Leaking pipe.',
+        )
+        client = Client()
+        client.force_login(other_supervisor)
+        resp = client.get(reverse('complaints:supervisor_detail', args=[c.id]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(other_supervisor.notifications.filter(related_complaint=c).exists())
+
+    def test_user_management_excludes_technicians_and_tenants(self):
+        client = Client()
+        client.force_login(self.supervisor)
+
+        resp = client.get(reverse('properties:user_list'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn(self.tech1, resp.context['users'])
+        self.assertNotIn(self.tenant1, resp.context['users'])
+        role_values = [choice[0] for choice in resp.context['form'].fields['role'].choices]
+        self.assertNotIn(User.Role.TECHNICIAN, role_values)
+        self.assertNotIn(User.Role.TENANT, role_values)
+
+        for blocked_role, uname in [(User.Role.TECHNICIAN, 'tech_blocked'), (User.Role.TENANT, 'tenant_blocked')]:
+            post_resp = client.post(reverse('properties:user_list'), {
+                'username': uname,
+                'first_name': 'Blocked',
+                'last_name': 'User',
+                'email': f'{uname}@example.com',
+                'phone': '',
+                'role': blocked_role,
+                'password': 'pw',
+                'is_active': 'on',
+            })
+            self.assertEqual(post_resp.status_code, 200)
+            self.assertFalse(User.objects.filter(username=uname).exists())
+
+    def test_tenant_management_lists_and_creates_tenants(self):
+        client = Client()
+        client.force_login(self.supervisor)
+
+        resp = client.get(reverse('properties:tenant_list'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(self.tenant1, resp.context['tenants'])
+        self.assertNotIn(self.supervisor, resp.context['tenants'])
+
+        post_resp = client.post(reverse('properties:tenant_list'), {
+            'username': 'ten3',
+            'first_name': 'New',
+            'last_name': 'Tenant',
+            'email': 'ten3@example.com',
+            'phone': '+1-555-0199',
+            'password': 'pw',
+            'apartment': str(self.apt2.id),
+            'is_active': 'on',
+        })
+        self.assertEqual(post_resp.status_code, 302)
+        new_tenant = User.objects.get(username='ten3')
+        self.assertEqual(new_tenant.role, User.Role.TENANT)
+        self.assertEqual(new_tenant.tenant_profile.apartment, self.apt2)
+
+    def test_technician_edit_and_toggle_active(self):
+        client = Client()
+        client.force_login(self.supervisor)
+        tp = self.tech1.technician_profile
+
+        edit_url = reverse('technicians:edit', args=[tp.id])
+        self.assertEqual(client.get(edit_url).status_code, 200)
+
+        resp = client.post(edit_url, {
+            'first_name': 'David',
+            'last_name': 'Updated',
+            'email': 'david.updated@example.com',
+            'phone': '+1-555-0100',
+            'employee_id': 'T-01-NEW',
+            'max_concurrent_jobs': 6,
+            'availability_status': TechnicianProfile.AvailabilityStatus.BUSY,
+            'is_active': 'on',
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.tech1.refresh_from_db()
+        tp.refresh_from_db()
+        self.assertEqual(self.tech1.last_name, 'Updated')
+        self.assertEqual(tp.employee_id, 'T-01-NEW')
+        self.assertEqual(tp.max_concurrent_jobs, 6)
+        self.assertEqual(tp.availability_status, TechnicianProfile.AvailabilityStatus.BUSY)
+
+        toggle_url = reverse('technicians:toggle_active', args=[tp.id])
+        client.post(toggle_url)
+        self.tech1.refresh_from_db()
+        self.assertFalse(self.tech1.is_active)
+
+        client.post(toggle_url)
+        self.tech1.refresh_from_db()
+        self.assertTrue(self.tech1.is_active)
+
+    def test_crud_edit_and_toggle_active_endpoints(self):
+        client = Client()
+        client.force_login(self.supervisor)
+
+        # Property edit & toggle
+        client.post(reverse('properties:property_edit', args=[self.prop.id]), {
+            'name': 'Updated Towers',
+            'code': 'TST-01',
+            'property_type': self.prop.property_type,
+            'address': self.prop.address,
+            'city': 'Dallas',
+            'state': '',
+            'postal_code': '',
+            'country': 'United States',
+            'is_active': 'on',
+        })
+        self.prop.refresh_from_db()
+        self.assertEqual(self.prop.name, 'Updated Towers')
+        client.post(reverse('properties:property_toggle_active', args=[self.prop.id]))
+        self.prop.refresh_from_db()
+        self.assertFalse(self.prop.is_active)
+        client.post(reverse('properties:property_toggle_active', args=[self.prop.id]))
+        self.prop.refresh_from_db()
+        self.assertTrue(self.prop.is_active)
+
+        # Building edit & toggle
+        client.post(reverse('properties:building_edit', args=[self.building.id]), {
+            'property': str(self.prop.id),
+            'name': 'Tower B',
+            'code': 'TB',
+            'floors': 5,
+            'is_active': 'on',
+        })
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.name, 'Tower B')
+        client.post(reverse('properties:building_toggle_active', args=[self.building.id]))
+        self.building.refresh_from_db()
+        self.assertFalse(self.building.is_active)
+
+        # Apartment edit & toggle
+        client.post(reverse('properties:apartment_edit', args=[self.apt1.id]), {
+            'building': str(self.building.id),
+            'unit_number': '101A',
+            'floor': 2,
+            'bedrooms': 2,
+            'area_sqft': 900,
+            'occupancy_status': Apartment.OccupancyStatus.OCCUPIED,
+            'is_active': 'on',
+        })
+        self.apt1.refresh_from_db()
+        self.assertEqual(self.apt1.unit_number, '101A')
+        client.post(reverse('properties:apartment_toggle_active', args=[self.apt1.id]))
+        self.apt1.refresh_from_db()
+        self.assertFalse(self.apt1.is_active)
+
+        # Tenant edit & toggle
+        client.post(reverse('properties:tenant_edit', args=[self.tenant1.id]), {
+            'first_name': 'Alice',
+            'last_name': 'Tenant',
+            'email': 'alice@example.com',
+            'phone': '',
+            'apartment': str(self.apt2.id),
+            'is_active': 'on',
+        })
+        self.tenant1.refresh_from_db()
+        self.assertEqual(self.tenant1.first_name, 'Alice')
+        self.assertEqual(self.tenant1.tenant_profile.apartment, self.apt2)
+        client.post(reverse('properties:tenant_toggle_active', args=[self.tenant1.id]))
+        self.tenant1.refresh_from_db()
+        self.assertFalse(self.tenant1.is_active)
+
+        # Category edit & toggle
+        client.post(reverse('complaints:category_edit', args=[self.category.id]), {
+            'name': 'Plumbing & Pipes',
+            'slug': 'plumbing',
+            'icon': 'bi-droplet',
+            'default_priority': 'HIGH',
+            'sort_order': 2,
+            'is_active': 'on',
+        })
+        self.category.refresh_from_db()
+        self.assertEqual(self.category.name, 'Plumbing & Pipes')
+        client.post(reverse('complaints:category_toggle_active', args=[self.category.id]))
+        self.category.refresh_from_db()
+        self.assertFalse(self.category.is_active)
+
     def test_sla_pause_and_resume(self):
         c = ComplaintService.create_complaint(
             tenant=self.tenant1,

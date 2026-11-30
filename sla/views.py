@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 
 from core.permissions import get_supervisor_properties, role_required
@@ -28,8 +29,10 @@ def sla_monitoring(request):
         return redirect('sla:monitoring')
 
     open_trackings = trackings.filter(resolved_at__isnull=True)
+    page_obj = Paginator(open_trackings, 15).get_page(request.GET.get('page'))
     return render(request, 'sla/monitoring.html', {
-        'trackings': open_trackings,
+        'trackings': page_obj,
+        'page_obj': page_obj,
         'total_open': open_trackings.count(),
         'breached_count': open_trackings.filter(is_breached=True).count(),
         'paused_count': open_trackings.filter(is_paused=True).count(),
@@ -46,7 +49,8 @@ def overdue_complaints(request):
         is_breached=True,
     ).select_related('complaint', 'complaint__category', 'complaint__apartment', 'complaint__tenant', 'sla_config')
 
-    return render(request, 'sla/overdue.html', {'overdue': overdue})
+    page_obj = Paginator(overdue, 15).get_page(request.GET.get('page'))
+    return render(request, 'sla/overdue.html', {'overdue': page_obj, 'page_obj': page_obj})
 
 
 @role_required('SUPERVISOR', 'ADMIN')

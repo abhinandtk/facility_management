@@ -37,9 +37,10 @@ class NotificationService:
     ):
         from accounts.models import User
 
-        supervisors = prop.supervisors.filter(is_active=True)
-        if not supervisors.exists():
-            supervisors = User.objects.filter(role__in=[User.Role.SUPERVISOR, User.Role.ADMIN], is_active=True)
+        supervisors = User.objects.filter(
+            role__in=[User.Role.SUPERVISOR, User.Role.ADMIN],
+            is_active=True,
+        )
         created = []
         for sup in supervisors:
             created.append(
