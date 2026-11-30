@@ -2,59 +2,52 @@
 
 {% block title %}User Management{% endblock %}
 {% block page_title %}User Management{% endblock %}
-{% block page_subtitle %}<p class="pk-page-subtitle">Create and manage supervisor and admin accounts. Manage <a
-    href="{% url 'properties:tenant_list' %}">Tenants</a> and <a href="{% url 'technicians:list' %}">Technicians</a> on
-  their dedicated pages.</p>{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Create and manage supervisor and admin accounts. Manage <a href="{% url 'properties:tenant_list' %}">Tenants</a> and <a href="{% url 'technicians:list' %}">Technicians</a> on their dedicated pages.</p>{% endblock %}
 {% block page_actions %}
-<button type="button" class="btn btn-primary" id="openCreateUserBtn" data-bs-toggle="modal" data-bs-target="#userModal">
-  <i class="bi bi-plus-lg me-1"></i> Create User
-</button>
+  <button type="button" class="btn btn-primary" id="openCreateUserBtn" data-bs-toggle="modal" data-bs-target="#userModal">
+    <i class="bi bi-plus-lg me-1"></i> Create User
+  </button>
 {% endblock %}
 
 {% block content %}
 <div class="pk-card">
   <div class="pk-table-wrap">
     <table class="pk-table">
-      <thead>
-        <tr>
-          <th>User</th>
-          <th>Username</th>
-          <th>Role</th>
-          <th>Email</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
+      <thead><tr><th>User</th><th>Username</th><th>Role</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody>
         {% for u in users %}
-        <tr>
-          <td class="fw-semibold">{{ u }}</td>
-          <td><code>{{ u.username }}</code></td>
-          <td><span class="pk-badge badge-soft-blue">{{ u.get_role_display }}</span></td>
-          <td class="small text-muted">{{ u.email|default:"—" }}</td>
-          <td>{% if u.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span
-              class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
-          <td>
-            <div class="d-flex gap-1">
-              <button type="button" class="btn btn-sm btn-outline-primary js-edit-user"
-                data-edit-url="{% url 'properties:user_edit' u.id %}" data-first-name="{{ u.first_name }}"
-                data-last-name="{{ u.last_name }}" data-email="{{ u.email }}" data-phone="{{ u.phone }}"
-                data-role="{{ u.role }}" data-is-active="{{ u.is_active|yesno:'true,false' }}">Edit</button>
-              <form method="post" action="{% url 'properties:user_toggle_active' u.id %}" class="d-inline">
-                {% csrf_token %}
-                {% if u.is_active %}
-                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
-                {% else %}
-                <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
-                {% endif %}
-              </form>
-            </div>
-          </td>
-        </tr>
+          <tr>
+            <td class="fw-semibold">{{ u }}</td>
+            <td><code>{{ u.username }}</code></td>
+            <td><span class="pk-badge badge-soft-blue">{{ u.get_role_display }}</span></td>
+            <td class="small text-muted">{{ u.email|default:"—" }}</td>
+            <td>{% if u.is_active %}<span class="pk-badge badge-soft-emerald">Active</span>{% else %}<span class="pk-badge badge-soft-slate">Inactive</span>{% endif %}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary js-edit-user"
+                  data-edit-url="{% url 'properties:user_edit' u.id %}"
+                  data-first-name="{{ u.first_name }}"
+                  data-last-name="{{ u.last_name }}"
+                  data-email="{{ u.email }}"
+                  data-phone="{{ u.phone }}"
+                  data-role="{{ u.role }}"
+                  data-is-active="{{ u.is_active|yesno:'true,false' }}"
+                >Edit</button>
+                <form method="post" action="{% url 'properties:user_toggle_active' u.id %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if u.is_active %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
         {% empty %}
-        <tr>
-          <td colspan="6" class="text-center text-muted py-4">No users found.</td>
-        </tr>
+          <tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -73,18 +66,18 @@
         <form id="userModalForm" method="post" action="{% url 'properties:user_list' %}">
           {% csrf_token %}
           {% for field in form %}
-          <div class="mb-2 {% if field.name == 'username' or field.name == 'password' %}js-create-only{% endif %}">
-            {% if field.field.widget.input_type == 'checkbox' %}
-            <div class="form-check mt-2">
-              {{ field }}
-              <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="mb-2 {% if field.name == 'username' or field.name == 'password' %}js-create-only{% endif %}">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
             </div>
-            {% else %}
-            <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% endif %}
-            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
-          </div>
           {% endfor %}
         </form>
       </div>
@@ -110,14 +103,14 @@
       editSubmitText: 'Save Changes',
       editBtnSelector: '.js-edit-user',
       hasCreateErrors: {% if form.errors %}true{% else %}false{% endif %},
-    fillEditFields: function (form, btn) {
-      form.querySelector('[name="first_name"]').value = btn.dataset.firstName || '';
-      form.querySelector('[name="last_name"]').value = btn.dataset.lastName || '';
-      form.querySelector('[name="email"]').value = btn.dataset.email || '';
-      form.querySelector('[name="phone"]').value = btn.dataset.phone || '';
-      form.querySelector('[name="role"]').value = btn.dataset.role || 'SUPERVISOR';
-      form.querySelector('[name="is_active"]').checked = btn.dataset.isActive === 'true';
-    }
+      fillEditFields: function (form, btn) {
+        form.querySelector('[name="first_name"]').value = btn.dataset.firstName || '';
+        form.querySelector('[name="last_name"]').value = btn.dataset.lastName || '';
+        form.querySelector('[name="email"]').value = btn.dataset.email || '';
+        form.querySelector('[name="phone"]').value = btn.dataset.phone || '';
+        form.querySelector('[name="role"]').value = btn.dataset.role || 'SUPERVISOR';
+        form.querySelector('[name="is_active"]').checked = btn.dataset.isActive === 'true';
+      }
     });
   });
 </script>
