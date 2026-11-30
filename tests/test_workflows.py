@@ -335,6 +335,13 @@ class WorkflowAndSecurityTests(TestCase):
         self.category.refresh_from_db()
         self.assertFalse(self.category.is_active)
 
+    def test_reports_analytics_renders_sla_compliance(self):
+        client = Client()
+        client.force_login(self.supervisor)
+        resp = client.get(reverse('reports:analytics'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '100.0%')
+
     def test_sla_pause_and_resume(self):
         c = ComplaintService.create_complaint(
             tenant=self.tenant1,

@@ -11,7 +11,7 @@
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Total Complaints' value=total_complaints icon='bi-journal-text' icon_bg='bg-primary-subtle text-primary' %}</div>
   <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Resolved / Closed' value=resolved_count icon='bi-check2-circle' icon_bg='bg-success-subtle text-success' %}</div>
-  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='SLA Compliance' value=sla_compliance|stringformat:'s%' icon='bi-stopwatch' icon_bg='bg-info-subtle text-info' %}</div>
+  <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='SLA Compliance' value=sla_compliance|stringformat:'s%%' icon='bi-stopwatch' icon_bg='bg-info-subtle text-info' %}</div>
   <div class="col-6 col-xl-3">{% include 'partials/_kpi_card.html' with label='Avg Tenant Rating' value=avg_rating icon='bi-star-fill' icon_bg='bg-warning-subtle text-warning' %}</div>
 </div>
 
