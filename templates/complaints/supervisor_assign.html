@@ -27,9 +27,9 @@
             </thead>
             <tbody>
               {% for tech in technicians %}
-                <tr>
+                <tr {% if tech.is_overloaded %}class="opacity-75"{% endif %}>
                   <td>
-                    <input class="form-check-input" type="radio" name="technician_id" value="{{ tech.user.id }}" required>
+                    <input class="form-check-input" type="radio" name="technician_id" value="{{ tech.user.id }}" required {% if tech.is_overloaded %}disabled{% endif %}>
                   </td>
                   <td>
                     <div class="fw-semibold">{{ tech.user }}</div>
@@ -43,7 +43,12 @@
                     {% endfor %}
                   </td>
                   <td><span class="pk-badge {{ tech.availability_status|status_badge }}">{{ tech.get_availability_status_display }}</span></td>
-                  <td>{{ tech.active_jobs_count }} / {{ tech.max_concurrent_jobs }} active</td>
+                  <td>
+                    <span>{{ tech.active_jobs_count }} / {{ tech.max_concurrent_jobs }} active</span>
+                    {% if tech.is_overloaded %}
+                      <span class="pk-badge badge-soft-rose ms-1">{{ tech.capacity_label }}</span>
+                    {% endif %}
+                  </td>
                   <td><i class="bi bi-star-fill text-warning"></i> {{ tech.rating_avg }}</td>
                 </tr>
               {% empty %}
@@ -65,7 +70,7 @@
           </div>
           <div>
             <label class="form-label">Time Slot</label>
-            <input type="text" name="scheduled_time_slot" class="form-control" value="{{ complaint.preferred_visit_time }}" placeholder="e.g. 10:00 AM - 12:00 PM">
+            <input type="text" name="scheduled_time_slot" class="form-control" value="{{ complaint.preferred_visit_window }}" placeholder="e.g. 10:00 AM - 12:00 PM">
           </div>
           <div>
             <label class="form-label">Estimated Duration (minutes)</label>

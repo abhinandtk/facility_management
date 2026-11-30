@@ -342,6 +342,72 @@ class WorkflowAndSecurityTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, '100.0%')
 
+    def test_supervisor_upcoming_schedule_page(self):
+        c = ComplaintService.create_complaint(
+            tenant=self.tenant1,
+            apartment=self.apt1,
+            category=self.category,
+            location_within_apartment='Kitchen',
+            description='Tap leak.',
+        )
+        ComplaintService.review_complaint(c, self.supervisor, 'APPROVED', 'MEDIUM', 'Approved')
+        wo = WorkOrderService.assign_technician(
+            c, self.tech1, self.supervisor, scheduled_date=timezone.localdate()
+        )
+
+        client = Client()
+        client.force_login(self.supervisor)
+        resp = client.get(reverse('workorders:supervisor_upcoming'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(wo, resp.context['page_obj'])
+
+    def test_technician_workload_limit_blocks_assignment(self):
+        tp = self.tech1.technician_profile
+        tp.max_concurrent_jobs = 1
+        tp.save(update_fields=['max_concurrent_jobs'])
+
+        c1 = ComplaintService.create_complaint(
+            tenant=self.tenant1,
+            apartment=self.apt1,
+            category=self.category,
+            location_within_apartment='Kitchen',
+            description='First leak.',
+        )
+        ComplaintService.review_complaint(c1, self.supervisor, 'APPROVED', 'MEDIUM', 'OK')
+        WorkOrderService.assign_technician(c1, self.tech1, self.supervisor)
+
+        c2 = ComplaintService.create_complaint(
+            tenant=self.tenant2,
+            apartment=self.apt2,
+            category=self.category,
+            location_within_apartment='Bath',
+            description='Second leak.',
+        )
+        ComplaintService.review_complaint(c2, self.supervisor, 'APPROVED', 'MEDIUM', 'OK')
+
+        with self.assertRaises(ValidationError) as ctx:
+            WorkOrderService.assign_technician(c2, self.tech1, self.supervisor)
+        self.assertIn('maximum concurrent job limit', str(ctx.exception))
+        self.assertIsNone(c2.active_work_order)
+
+    def test_preferred_visit_time_populates_start_and_end_time_fields(self):
+        from datetime import time
+
+        client = Client()
+        client.force_login(self.tenant1)
+        resp = client.post(reverse('complaints:tenant_create'), {
+            'category': str(self.category.id),
+            'location_within_apartment': 'Kitchen',
+            'description': 'Faucet leak.',
+            'preferred_visit_slot': '10:00 AM - 12:00 PM',
+            'access_availability': Complaint.AccessAvailability.TENANT_PRESENT,
+        })
+        self.assertEqual(resp.status_code, 302)
+        c = Complaint.objects.get(description='Faucet leak.')
+        self.assertEqual(c.preferred_visit_start_time, time(10, 0))
+        self.assertEqual(c.preferred_visit_end_time, time(12, 0))
+        self.assertEqual(c.preferred_visit_window, '10:00 AM - 12:00 PM')
+
     def test_sla_pause_and_resume(self):
         c = ComplaintService.create_complaint(
             tenant=self.tenant1,

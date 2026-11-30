@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -18,6 +18,21 @@ from notifications.services import NotificationService
 from sla.services import SLAService
 
 
+def parse_visit_time_slot(slot: str):
+    """Parse 'HH:MM AM - HH:MM PM' slot string into (start_time, end_time)."""
+    if not slot or '-' not in slot:
+        return None, None
+    parts = [p.strip() for p in slot.split('-', 1)]
+    if len(parts) != 2:
+        return None, None
+    try:
+        start_t = datetime.strptime(parts[0], '%I:%M %p').time()
+        end_t = datetime.strptime(parts[1], '%I:%M %p').time()
+        return start_t, end_t
+    except ValueError:
+        return None, None
+
+
 class ComplaintService:
     @staticmethod
     @transaction.atomic
@@ -28,7 +43,8 @@ class ComplaintService:
         location_within_apartment,
         description,
         preferred_visit_date=None,
-        preferred_visit_time='',
+        preferred_visit_start_time=None,
+        preferred_visit_end_time=None,
         access_availability=Complaint.AccessAvailability.TENANT_PRESENT,
         attachments=None,
         request=None,
@@ -44,7 +60,8 @@ class ComplaintService:
             priority=category.default_priority or Complaint.Priority.MEDIUM,
             status=Complaint.Status.SUBMITTED,
             preferred_visit_date=preferred_visit_date,
-            preferred_visit_time=preferred_visit_time,
+            preferred_visit_start_time=preferred_visit_start_time,
+            preferred_visit_end_time=preferred_visit_end_time,
             access_availability=access_availability,
         )
 

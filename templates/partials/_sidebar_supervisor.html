@@ -5,8 +5,11 @@
 <a href="{% url 'complaints:supervisor_inbox' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'supervisor_inbox,supervisor_detail,supervisor_assign' %}active{% endif %}">
   <i class="bi bi-inbox"></i> Complaint Inbox
 </a>
-<a href="{% url 'workorders:supervisor_list' %}" class="pk-nav-link {% if request.resolver_match.app_name == 'workorders' %}active{% endif %}">
+<a href="{% url 'workorders:supervisor_list' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'supervisor_list,supervisor_detail' and request.resolver_match.app_name == 'workorders' %}active{% endif %}">
   <i class="bi bi-wrench-adjustable-circle"></i> Work Orders
+</a>
+<a href="{% url 'workorders:supervisor_upcoming' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'supervisor_upcoming' %}active{% endif %}">
+  <i class="bi bi-calendar-event"></i> Upcoming Schedule
 </a>
 
 <div class="pk-nav-section">Operations & SLA</div>

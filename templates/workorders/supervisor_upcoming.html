@@ -1,0 +1,72 @@
+{% extends 'layouts/portal_base.html' %}
+{% load portal_tags %}
+
+{% block title %}Upcoming Schedule{% endblock %}
+{% block page_title %}Upcoming Scheduled Visits{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">All upcoming technician maintenance visits scheduled across properties.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'workorders:supervisor_list' %}" class="btn btn-outline-secondary">All Work Orders</a>
+{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3">
+  <div class="pk-card-body py-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search work order #, complaint #, or technician...">
+      </div>
+      <div class="col-md-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a href="{% url 'workorders:supervisor_upcoming' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="pk-card">
+  {% if page_obj %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Scheduled Date</th>
+            <th>Work Order #</th>
+            <th>Complaint &amp; Category</th>
+            <th>Property / Unit</th>
+            <th>Technician</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for wo in page_obj %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ wo.scheduled_date|date:"M d, Y" }}</div>
+                <div class="small text-muted">{{ wo.scheduled_time_slot|default:"Any time" }}</div>
+              </td>
+              <td class="fw-semibold">{{ wo.work_order_number }}</td>
+              <td>
+                <div>{{ wo.complaint.complaint_number }}</div>
+                <div class="small text-muted">{{ wo.complaint.category.name }}</div>
+              </td>
+              <td>
+                <div>{{ wo.complaint.property.name }}</div>
+                <div class="small text-muted">Unit {{ wo.complaint.apartment.unit_number }}</div>
+              </td>
+              <td>{{ wo.assigned_technician }}</td>
+              <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
+              <td class="text-end">
+                <a href="{% url 'workorders:supervisor_detail' wo.id %}" class="btn btn-sm btn-outline-primary">Open</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'partials/_pagination.html' %}
+  {% else %}
+    {% include 'partials/_empty_state.html' with icon='bi-calendar-check' title='No upcoming scheduled visits' message='Scheduled work orders for today and future dates will appear here.' %}
+  {% endif %}
+</div>
+{% endblock %}

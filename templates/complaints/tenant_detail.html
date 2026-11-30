@@ -56,7 +56,7 @@
 
         <div class="row g-3 small text-secondary">
           <div class="col-sm-4"><strong>Preferred Date:</strong> {{ complaint.preferred_visit_date|default:"Any" }}</div>
-          <div class="col-sm-4"><strong>Preferred Time:</strong> {{ complaint.preferred_visit_time|default:"Any" }}</div>
+          <div class="col-sm-4"><strong>Preferred Time:</strong> {{ complaint.preferred_visit_window|default:"Any" }}</div>
           <div class="col-sm-4"><strong>Access:</strong> {{ complaint.get_access_availability_display }}</div>
         </div>
 

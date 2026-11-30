@@ -14,6 +14,7 @@ from django.urls import reverse_lazy
 from accounts.forms import (
     PortalLoginForm,
     PortalPasswordResetForm,
+    PortalSetPasswordForm,
     ProfileUpdateForm,
     UserProfileDetailForm,
 )
@@ -58,6 +59,8 @@ class PortalPasswordResetView(PasswordResetView):
     template_name = 'accounts/password_reset.html'
     form_class = PortalPasswordResetForm
     email_template_name = 'accounts/password_reset_email.html'
+    html_email_template_name = 'accounts/password_reset_email_html.html'
+    subject_template_name = 'accounts/password_reset_subject.txt'
     success_url = reverse_lazy('accounts:password_reset_done')
 
 
@@ -67,6 +70,7 @@ class PortalPasswordResetDoneView(PasswordResetDoneView):
 
 class PortalPasswordResetConfirmView(PasswordResetConfirmView):
     template_name = 'accounts/password_reset_confirm.html'
+    form_class = PortalSetPasswordForm
     success_url = reverse_lazy('accounts:password_reset_complete')
 
 

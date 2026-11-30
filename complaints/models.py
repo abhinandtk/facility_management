@@ -53,9 +53,6 @@ class Complaint(UUIDModel):
     class AccessAvailability(models.TextChoices):
         ANYTIME = 'ANYTIME', 'Anytime (Key/Concierge Access)'
         TENANT_PRESENT = 'TENANT_PRESENT', 'Only When Tenant Present'
-        MORNING = 'MORNING', 'Morning (8 AM - 12 PM)'
-        AFTERNOON = 'AFTERNOON', 'Afternoon (12 PM - 5 PM)'
-        EVENING = 'EVENING', 'Evening (5 PM - 8 PM)'
 
     ALLOWED_TRANSITIONS = {
         Status.SUBMITTED: {
@@ -142,7 +139,8 @@ class Complaint(UUIDModel):
         db_index=True,
     )
     preferred_visit_date = models.DateField(null=True, blank=True)
-    preferred_visit_time = models.CharField(max_length=50, blank=True)
+    preferred_visit_start_time = models.TimeField(null=True, blank=True)
+    preferred_visit_end_time = models.TimeField(null=True, blank=True)
     access_availability = models.CharField(
         max_length=30,
         choices=AccessAvailability.choices,
@@ -174,6 +172,15 @@ class Complaint(UUIDModel):
 
     def __str__(self):
         return f'{self.complaint_number} - {self.category.name}'
+
+    @builtins.property
+    def preferred_visit_window(self):
+        if self.preferred_visit_start_time and self.preferred_visit_end_time:
+            return (
+                f"{self.preferred_visit_start_time.strftime('%I:%M %p')} - "
+                f"{self.preferred_visit_end_time.strftime('%I:%M %p')}"
+            )
+        return ''
 
     def save(self, *args, **kwargs):
         if not self.complaint_number:

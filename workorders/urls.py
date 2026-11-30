@@ -13,5 +13,6 @@ urlpatterns = [
 
     # Supervisor Portal
     path('supervisor/work-orders/', views.supervisor_list, name='supervisor_list'),
+    path('supervisor/work-orders/upcoming/', views.supervisor_upcoming_schedule, name='supervisor_upcoming'),
     path('supervisor/work-orders/<uuid:pk>/', views.supervisor_detail, name='supervisor_detail'),
 ]

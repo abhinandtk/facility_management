@@ -16,7 +16,24 @@ def validate_uploaded_files(files):
             raise ValidationError(f'File "{f.name}" exceeds maximum size of {settings.MAX_UPLOAD_SIZE_MB} MB.')
 
 
+VISIT_TIME_SLOT_CHOICES = [
+    ('', 'Anytime'),
+    ('08:00 AM - 10:00 AM', '08:00 AM - 10:00 AM'),
+    ('10:00 AM - 12:00 PM', '10:00 AM - 12:00 PM'),
+    ('12:00 PM - 02:00 PM', '12:00 PM - 02:00 PM'),
+    ('02:00 PM - 05:00 PM', '02:00 PM - 05:00 PM'),
+    ('05:00 PM - 08:00 PM', '05:00 PM - 08:00 PM'),
+]
+
+
 class ComplaintCreateForm(forms.ModelForm):
+    preferred_visit_slot = forms.ChoiceField(
+        choices=VISIT_TIME_SLOT_CHOICES,
+        required=False,
+        label='Preferred Visit Time',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta:
         model = Complaint
         fields = [
@@ -24,7 +41,6 @@ class ComplaintCreateForm(forms.ModelForm):
             'location_within_apartment',
             'description',
             'preferred_visit_date',
-            'preferred_visit_time',
             'access_availability',
         ]
         widgets = {
@@ -39,10 +55,6 @@ class ComplaintCreateForm(forms.ModelForm):
                 'placeholder': 'Describe the maintenance issue in detail...',
             }),
             'preferred_visit_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'preferred_visit_time': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'e.g. 10:00 AM - 12:00 PM',
-            }),
             'access_availability': forms.Select(attrs={'class': 'form-select'}),
         }
 

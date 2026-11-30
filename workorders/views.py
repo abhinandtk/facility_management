@@ -235,6 +235,35 @@ def supervisor_list(request):
 
 
 @role_required('SUPERVISOR', 'ADMIN')
+def supervisor_upcoming_schedule(request):
+    props = get_supervisor_properties(request.user)
+    today = timezone.localdate()
+    qs = WorkOrder.objects.filter(
+        complaint__property__in=props,
+        scheduled_date__gte=today,
+    ).exclude(
+        status__in=['VERIFIED', 'CLOSED', 'REASSIGNED']
+    ).select_related(
+        'complaint', 'complaint__category', 'complaint__property',
+        'complaint__apartment', 'assigned_technician',
+    ).order_by('scheduled_date', 'scheduled_time_slot')
+
+    q = request.GET.get('q', '').strip()
+    if q:
+        qs = qs.filter(
+            Q(work_order_number__icontains=q)
+            | Q(complaint__complaint_number__icontains=q)
+            | Q(assigned_technician__first_name__icontains=q)
+        )
+
+    page_obj = Paginator(qs, 15).get_page(request.GET.get('page'))
+    return render(request, 'workorders/supervisor_upcoming.html', {
+        'page_obj': page_obj,
+        'query': q,
+    })
+
+
+@role_required('SUPERVISOR', 'ADMIN')
 def supervisor_detail(request, pk):
     wo = get_object_or_404(
         WorkOrder.objects.select_related(

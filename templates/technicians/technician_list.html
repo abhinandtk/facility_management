@@ -33,7 +33,10 @@
               {% endfor %}
             </td>
             <td><span class="pk-badge {{ t.availability_status|status_badge }}">{{ t.get_availability_status_display }}</span></td>
-            <td>{{ t.active_jobs_count }} / {{ t.max_concurrent_jobs }}</td>
+            <td>
+              <span>{{ t.active_jobs_count }} / {{ t.max_concurrent_jobs }}</span>
+              {% if t.is_overloaded %}<span class="pk-badge badge-soft-rose ms-1">{{ t.capacity_label }}</span>{% endif %}
+            </td>
             <td><i class="bi bi-star-fill text-warning"></i> {{ t.rating_avg }} ({{ t.total_completed }})</td>
             <td>
               <div class="d-flex gap-1">

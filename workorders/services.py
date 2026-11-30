@@ -30,8 +30,26 @@ class WorkOrderService:
         notes='',
         request=None,
     ) -> WorkOrder:
-        # Mark any previous active work orders as REASSIGNED if reassigning
+        # Block assignment if technician has reached max concurrent jobs
         existing_wo = complaint.active_work_order
+        is_same_open_tech = (
+            existing_wo
+            and existing_wo.status not in (
+                WorkOrder.Status.VERIFIED,
+                WorkOrder.Status.CLOSED,
+                WorkOrder.Status.REASSIGNED,
+            )
+            and existing_wo.assigned_technician_id == technician.id
+        )
+        tp = getattr(technician, 'technician_profile', None)
+        if tp and not is_same_open_tech and tp.is_overloaded:
+            raise ValidationError(
+                f'{technician} has reached their maximum concurrent job limit '
+                f'({tp.active_jobs_count}/{tp.max_concurrent_jobs}). '
+                'Please increase their max concurrent jobs limit or assign another technician.'
+            )
+
+        # Mark any previous active work orders as REASSIGNED if reassigning
         if existing_wo and existing_wo.status not in (
             WorkOrder.Status.VERIFIED,
             WorkOrder.Status.CLOSED,

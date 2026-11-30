@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import time, timedelta
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -141,7 +141,8 @@ class Command(BaseCommand):
                 location_within_apartment='Living Room',
                 description='Dimmer switch flickers intermittently and makes a buzzing sound.',
                 preferred_visit_date=today + timedelta(days=1),
-                preferred_visit_time='10:00 AM - 12:00 PM',
+                preferred_visit_start_time=time(10, 0),
+                preferred_visit_end_time=time(12, 0),
             )
 
             # 2. Assigned & Accepted (scheduled for today)
@@ -152,7 +153,8 @@ class Command(BaseCommand):
                 location_within_apartment='Master Bathroom',
                 description='Water leaking slowly under the vanity sink pipe.',
                 preferred_visit_date=today,
-                preferred_visit_time='02:00 PM - 04:00 PM',
+                preferred_visit_start_time=time(14, 0),
+                preferred_visit_end_time=time(16, 0),
             )
             ComplaintService.review_complaint(c2, sup1, 'APPROVED', 'HIGH', 'Approved for urgent plumbing dispatch.')
             wo2 = WorkOrderService.assign_technician(c2, tech1, sup1, scheduled_date=today, scheduled_time_slot='02:00 PM - 04:00 PM')

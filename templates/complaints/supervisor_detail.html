@@ -40,7 +40,7 @@
           <div class="col-sm-4">
             <div class="text-muted">Access &amp; Preferred Visit</div>
             <div class="fw-semibold">{{ complaint.get_access_availability_display }}</div>
-            <div class="text-muted">{{ complaint.preferred_visit_date|default:"Any date" }} {{ complaint.preferred_visit_time }}</div>
+            <div class="text-muted">{{ complaint.preferred_visit_date|default:"Any date" }} {{ complaint.preferred_visit_window }}</div>
           </div>
         </div>
         <hr>

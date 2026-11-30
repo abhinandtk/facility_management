@@ -16,7 +16,7 @@ from complaints.forms import (
     validate_uploaded_files,
 )
 from complaints.models import Complaint, ComplaintCategory
-from complaints.services import ComplaintService
+from complaints.services import ComplaintService, parse_visit_time_slot
 from core.permissions import (
     assert_supervisor_complaint_access,
     assert_tenant_complaint_access,
@@ -75,6 +75,7 @@ def tenant_create(request):
             if files:
                 validate_uploaded_files(files)
             if form.is_valid():
+                start_time, end_time = parse_visit_time_slot(form.cleaned_data.get('preferred_visit_slot', ''))
                 complaint = ComplaintService.create_complaint(
                     tenant=request.user,
                     apartment=apartment,
@@ -82,7 +83,8 @@ def tenant_create(request):
                     location_within_apartment=form.cleaned_data['location_within_apartment'],
                     description=form.cleaned_data['description'],
                     preferred_visit_date=form.cleaned_data['preferred_visit_date'],
-                    preferred_visit_time=form.cleaned_data['preferred_visit_time'],
+                    preferred_visit_start_time=start_time,
+                    preferred_visit_end_time=end_time,
                     access_availability=form.cleaned_data['access_availability'],
                     attachments=files,
                     request=request,

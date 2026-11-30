@@ -65,3 +65,11 @@ class TechnicianProfile(UUIDModel):
     @property
     def is_overloaded(self):
         return self.active_jobs_count >= self.max_concurrent_jobs
+
+    @property
+    def capacity_label(self):
+        if self.active_jobs_count > self.max_concurrent_jobs:
+            return 'Overloaded'
+        if self.active_jobs_count == self.max_concurrent_jobs:
+            return 'At Limit'
+        return ''

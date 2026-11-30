@@ -56,7 +56,8 @@
           <span class="fw-medium">{{ tech.user }}</span>
           <div class="d-flex align-items-center gap-2">
             <span class="pk-badge {{ tech.availability_status|status_badge }}">{{ tech.get_availability_status_display }}</span>
-            <span class="text-muted">{{ tech.active_jobs_count }}/{{ tech.max_concurrent_jobs }}</span>
+            <span class="{% if tech.is_overloaded %}text-danger fw-semibold{% else %}text-muted{% endif %}">{{ tech.active_jobs_count }}/{{ tech.max_concurrent_jobs }}</span>
+            {% if tech.is_overloaded %}<span class="pk-badge badge-soft-rose">{{ tech.capacity_label }}</span>{% endif %}
           </div>
         </div>
       {% empty %}
@@ -113,6 +114,7 @@
     <div class="pk-card">
       <div class="pk-card-header">
         <h6 class="pk-card-title">Upcoming Scheduled Visits</h6>
+        <a href="{% url 'workorders:supervisor_upcoming' %}" class="btn btn-sm btn-outline-secondary">View all</a>
       </div>
       <div class="pk-card-body p-0">
         {% for wo in upcoming_visits %}
