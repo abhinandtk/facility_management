@@ -13,6 +13,7 @@ A production-quality, single-deployment Django application for managing resident
 
 ## Tech Stack
 
+
 - **Backend**: Python, Django 6.x
 - **Frontend**: Django Templates, Bootstrap 5.3, Custom CSS (`static/css/app.css`), Vanilla JS (`static/js/app.js`), Bootstrap Icons, Chart.js
 - **Database**: PostgreSQL (with SQLite fallback for local development)
