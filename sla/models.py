@@ -13,7 +13,6 @@ class SLAConfiguration(UUIDModel):
         choices=Complaint.Priority.choices,
         unique=True,
     )
-    acknowledgement_minutes = models.PositiveIntegerField(default=15)
     response_minutes = models.PositiveIntegerField(default=120)
     assignment_minutes = models.PositiveIntegerField(default=180)
     arrival_minutes = models.PositiveIntegerField(default=480)
@@ -44,7 +43,6 @@ class SLATracking(UUIDModel):
         related_name='trackings',
     )
 
-    acknowledged_at = models.DateTimeField(null=True, blank=True)
     responded_at = models.DateTimeField(null=True, blank=True)
     assigned_at = models.DateTimeField(null=True, blank=True)
     arrived_at = models.DateTimeField(null=True, blank=True)

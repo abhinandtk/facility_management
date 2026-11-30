@@ -2,12 +2,10 @@ from django import forms
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 
 from accounts.models import User, UserProfile
 from core.permissions import get_supervisor_properties, role_required
-from technicians.models import TechnicianAvailabilitySlot, TechnicianProfile, TechnicianSkill
-from workorders.models import WorkOrder
+from technicians.models import TechnicianProfile, TechnicianSkill
 
 
 class TechnicianCreateForm(forms.Form):
@@ -163,48 +161,3 @@ def technician_toggle_active(request, pk):
         state = 'activated' if tp.user.is_active else 'deactivated'
         messages.success(request, f'Technician {tp.user} {state}.')
     return redirect('technicians:list')
-
-
-@role_required('SUPERVISOR', 'ADMIN')
-def technician_availability(request):
-    props = get_supervisor_properties(request.user)
-    technicians = TechnicianProfile.objects.select_related('user').prefetch_related('skills')
-    today = timezone.localdate()
-
-    if request.method == 'POST':
-        action = request.POST.get('action')
-        tech_id = request.POST.get('technician_id')
-        tp = get_object_or_404(TechnicianProfile, pk=tech_id)
-        if action == 'update_status':
-            new_status = request.POST.get('availability_status')
-            if new_status in TechnicianProfile.AvailabilityStatus.values:
-                tp.availability_status = new_status
-                tp.save(update_fields=['availability_status'])
-                messages.success(request, f'Updated availability for {tp.user}.')
-        elif action == 'add_slot':
-            TechnicianAvailabilitySlot.objects.create(
-                technician=tp,
-                date=request.POST.get('date'),
-                start_time=request.POST.get('start_time'),
-                end_time=request.POST.get('end_time'),
-                is_available=request.POST.get('is_available') == 'on',
-                notes=request.POST.get('notes', ''),
-            )
-            messages.success(request, f'Schedule slot saved for {tp.user}.')
-        return redirect('technicians:availability')
-
-    scheduled_visits = WorkOrder.objects.filter(
-        complaint__property__in=props,
-        scheduled_date__gte=today,
-    ).exclude(status__in=['VERIFIED', 'CLOSED', 'REASSIGNED']).select_related(
-        'complaint', 'complaint__apartment', 'assigned_technician'
-    ).order_by('scheduled_date', 'scheduled_time_slot')
-
-    slots = TechnicianAvailabilitySlot.objects.filter(date__gte=today).select_related('technician', 'technician__user')[:20]
-
-    return render(request, 'technicians/availability.html', {
-        'technicians': technicians,
-        'status_choices': TechnicianProfile.AvailabilityStatus.choices,
-        'scheduled_visits': scheduled_visits,
-        'slots': slots,
-    })

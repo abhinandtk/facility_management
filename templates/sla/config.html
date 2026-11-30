@@ -12,7 +12,6 @@
       <thead>
         <tr>
           <th>Priority</th>
-          <th>Ack (min)</th>
           <th>Response (min)</th>
           <th>Assignment (min)</th>
           <th>Arrival (min)</th>
@@ -28,7 +27,6 @@
               {% csrf_token %}
               <input type="hidden" name="config_id" value="{{ cfg.id }}">
               <td><span class="pk-badge {{ cfg.priority|priority_badge }}">{{ cfg.get_priority_display }}</span></td>
-              <td><input type="number" name="acknowledgement_minutes" value="{{ cfg.acknowledgement_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
               <td><input type="number" name="response_minutes" value="{{ cfg.response_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
               <td><input type="number" name="assignment_minutes" value="{{ cfg.assignment_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>
               <td><input type="number" name="arrival_minutes" value="{{ cfg.arrival_minutes }}" class="form-control form-control-sm" style="width: 85px;"></td>

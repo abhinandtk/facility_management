@@ -65,25 +65,3 @@ class TechnicianProfile(UUIDModel):
     @property
     def is_overloaded(self):
         return self.active_jobs_count >= self.max_concurrent_jobs
-
-
-class TechnicianAvailabilitySlot(UUIDModel):
-    """Scheduled availability or leave blocks for technicians."""
-
-    technician = models.ForeignKey(
-        TechnicianProfile,
-        on_delete=models.CASCADE,
-        related_name='availability_slots',
-    )
-    date = models.DateField(db_index=True)
-    start_time = models.TimeField()
-    end_time = models.TimeField()
-    is_available = models.BooleanField(default=True)
-    notes = models.CharField(max_length=255, blank=True)
-
-    class Meta:
-        ordering = ['date', 'start_time']
-
-    def __str__(self):
-        status = 'Available' if self.is_available else 'Unavailable'
-        return f'{self.technician} - {self.date} ({status})'

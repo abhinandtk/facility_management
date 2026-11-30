@@ -13,9 +13,6 @@
 <a href="{% url 'technicians:list' %}" class="pk-nav-link {% if request.resolver_match.url_name in 'list,detail,create' and request.resolver_match.app_name == 'technicians' %}active{% endif %}">
   <i class="bi bi-people"></i> Technicians
 </a>
-<a href="{% url 'technicians:availability' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'availability' %}active{% endif %}">
-  <i class="bi bi-calendar-check"></i> Availability & Schedule
-</a>
 <a href="{% url 'sla:monitoring' %}" class="pk-nav-link {% if request.resolver_match.url_name == 'monitoring' %}active{% endif %}">
   <i class="bi bi-stopwatch"></i> SLA Monitoring
 </a>

@@ -61,7 +61,6 @@ def sla_config(request):
     if request.method == 'POST':
         config_id = request.POST.get('config_id')
         cfg = get_object_or_404(SLAConfiguration, pk=config_id)
-        cfg.acknowledgement_minutes = int(request.POST.get('acknowledgement_minutes') or cfg.acknowledgement_minutes)
         cfg.response_minutes = int(request.POST.get('response_minutes') or cfg.response_minutes)
         cfg.assignment_minutes = int(request.POST.get('assignment_minutes') or cfg.assignment_minutes)
         cfg.arrival_minutes = int(request.POST.get('arrival_minutes') or cfg.arrival_minutes)

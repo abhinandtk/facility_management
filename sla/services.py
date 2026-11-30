@@ -6,10 +6,10 @@ from sla.models import SLAConfiguration, SLAPauseLog, SLATracking
 
 
 DEFAULT_SLA_RULES = {
-    'EMERGENCY': {'ack': 5, 'resp': 5, 'assign': 15, 'arrival': 30, 'resolution': 240},
-    'HIGH': {'ack': 15, 'resp': 30, 'assign': 60, 'arrival': 120, 'resolution': 480},
-    'MEDIUM': {'ack': 30, 'resp': 120, 'assign': 240, 'arrival': 480, 'resolution': 1440},
-    'LOW': {'ack': 60, 'resp': 480, 'assign': 720, 'arrival': 1440, 'resolution': 4320},
+    'EMERGENCY': {'resp': 5, 'assign': 15, 'arrival': 30, 'resolution': 240},
+    'HIGH': {'resp': 30, 'assign': 60, 'arrival': 120, 'resolution': 480},
+    'MEDIUM': {'resp': 120, 'assign': 240, 'arrival': 480, 'resolution': 1440},
+    'LOW': {'resp': 480, 'assign': 720, 'arrival': 1440, 'resolution': 4320},
 }
 
 
@@ -20,7 +20,6 @@ class SLAService:
             SLAConfiguration.objects.get_or_create(
                 priority=priority,
                 defaults={
-                    'acknowledgement_minutes': vals['ack'],
                     'response_minutes': vals['resp'],
                     'assignment_minutes': vals['assign'],
                     'arrival_minutes': vals['arrival'],
@@ -73,8 +72,6 @@ class SLAService:
         if not tracking:
             tracking = SLAService.initialize_tracking(complaint)
         now = timezone.now()
-        if not tracking.acknowledged_at:
-            tracking.acknowledged_at = now
         if not tracking.responded_at:
             tracking.responded_at = now
             if tracking.response_due_at and now > tracking.response_due_at:
