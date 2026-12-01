@@ -92,7 +92,7 @@ class WorkflowAndSecurityTests(TestCase):
         # 6. Technician starts work & completes
         WorkOrderService.start_work(wo, self.tech1, 'Cleared trap blockage.')
         WorkOrderService.submit_completion(
-            wo, self.tech1, 'Unclogged drain', 'Tested flow', 40
+            wo, self.tech1, 'Unclogged drain and tested flow'
         )
         wo.refresh_from_db()
         c.refresh_from_db()
@@ -407,6 +407,26 @@ class WorkflowAndSecurityTests(TestCase):
         self.assertEqual(c.preferred_visit_start_time, time(10, 0))
         self.assertEqual(c.preferred_visit_end_time, time(12, 0))
         self.assertEqual(c.preferred_visit_window, '10:00 AM - 12:00 PM')
+
+    def test_tenant_timeline_work_order_history_is_chronological(self):
+        c = ComplaintService.create_complaint(
+            tenant=self.tenant1,
+            apartment=self.apt1,
+            category=self.category,
+            location_within_apartment='Bath',
+            description='Timeline order check.',
+        )
+        ComplaintService.review_complaint(c, self.supervisor, 'APPROVED', 'MEDIUM', 'OK')
+        wo1 = WorkOrderService.assign_technician(c, self.tech1, self.supervisor)
+        wo2 = WorkOrderService.assign_technician(c, self.tech2, self.supervisor)
+
+        client = Client()
+        client.force_login(self.tenant1)
+        resp = client.get(reverse('complaints:tenant_timeline', args=[c.id]))
+        self.assertEqual(resp.status_code, 200)
+        wo_numbers = [item[0] for item in resp.context['wo_histories']]
+        self.assertEqual(wo_numbers[0], wo1.work_order_number)
+        self.assertEqual(wo_numbers[-1], wo2.work_order_number)
 
     def test_sla_pause_and_resume(self):
         c = ComplaintService.create_complaint(

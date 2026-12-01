@@ -12,7 +12,7 @@ from core.permissions import (
     get_supervisor_properties,
     role_required,
 )
-from workorders.models import MaterialUsage, WorkLog, WorkOrder
+from workorders.models import WorkLog, WorkOrder
 from workorders.services import WorkOrderService
 
 
@@ -162,18 +162,6 @@ def technician_detail(request, pk):
                 elif wo.status in (WorkOrder.Status.ON_HOLD, WorkOrder.Status.PENDING_PARTS):
                     WorkOrderService.transition_status(wo, WorkOrder.Status.IN_PROGRESS, request.user, 'Resumed work.', request)
                 messages.success(request, 'Work log updated.')
-            elif action == 'add_material':
-                MaterialUsage.objects.create(
-                    work_order=wo,
-                    item_name=request.POST.get('item_name', '').strip(),
-                    part_number=request.POST.get('part_number', '').strip(),
-                    quantity=request.POST.get('quantity') or 1,
-                    unit=request.POST.get('unit', 'pcs').strip(),
-                    unit_cost=request.POST.get('unit_cost') or 0,
-                    notes=request.POST.get('notes', '').strip(),
-                    recorded_by=request.user,
-                )
-                messages.success(request, 'Material usage recorded.')
             elif action == 'complete':
                 after_photos = request.FILES.getlist('after_photos')
                 if after_photos:
@@ -182,9 +170,6 @@ def technician_detail(request, pk):
                     work_order=wo,
                     technician=request.user,
                     work_performed=request.POST.get('work_performed', '').strip(),
-                    repair_description=request.POST.get('repair_description', '').strip(),
-                    labor_minutes=int(request.POST.get('labor_minutes') or 0),
-                    completion_notes=request.POST.get('completion_notes', '').strip(),
                     after_photos=after_photos,
                     request=request,
                 )
@@ -198,7 +183,6 @@ def technician_detail(request, pk):
         'wo': wo,
         'complaint': wo.complaint,
         'logs': wo.work_logs.select_related('technician').all(),
-        'materials': wo.materials.all(),
         'history': wo.status_history.select_related('changed_by').all(),
     })
 
@@ -292,7 +276,6 @@ def supervisor_detail(request, pk):
         'wo': wo,
         'complaint': wo.complaint,
         'logs': wo.work_logs.select_related('technician').all(),
-        'materials': wo.materials.all(),
         'before_photos': wo.before_photos,
         'after_photos': wo.after_photos,
         'history': wo.status_history.select_related('changed_by').all(),

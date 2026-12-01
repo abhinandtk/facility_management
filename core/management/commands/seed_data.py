@@ -177,9 +177,6 @@ class Command(BaseCommand):
             WorkOrderService.submit_completion(
                 wo3, tech1,
                 work_performed='Cleaned evaporator coil, replaced air filter, and topped up refrigerant.',
-                repair_description='Tested cooling output; vent temperature dropped to 54F.',
-                labor_minutes=65,
-                completion_notes='Unit running quietly.',
             )
             WorkOrderService.verify_work(wo3, sup1, approved=True, notes='Verified cooling performance.')
 
@@ -196,7 +193,7 @@ class Command(BaseCommand):
             WorkOrderService.respond_to_assignment(wo4, tech1, accept=True)
             WorkOrderService.record_arrival(wo4, tech1)
             WorkOrderService.start_work(wo4, tech1, 'Hinge alignment shifted.')
-            WorkOrderService.submit_completion(wo4, tech1, 'Adjusted hinges and strike plate.', 'Door closes smoothly.', 30)
+            WorkOrderService.submit_completion(wo4, tech1, 'Adjusted hinges and strike plate.')
             WorkOrderService.verify_work(wo4, sup1, approved=True, notes='Verified.')
             ComplaintService.confirm_and_close(c4, t1, rating=5, timeliness_rating=5, quality_rating=5, comments='Quick and clean repair!')
 

@@ -27,7 +27,10 @@
             </thead>
             <tbody>
               {% for tech in technicians %}
-                <tr {% if tech.is_overloaded %}class="opacity-75"{% endif %}>
+                <tr
+                  class="{% if tech.is_overloaded %}opacity-75{% else %}js-tech-row{% endif %}"
+                  style="cursor: {% if tech.is_overloaded %}not-allowed{% else %}pointer{% endif %};"
+                >
                   <td>
                     <input class="form-check-input" type="radio" name="technician_id" value="{{ tech.user.id }}" required {% if tech.is_overloaded %}disabled{% endif %}>
                   </td>
@@ -70,11 +73,11 @@
           </div>
           <div>
             <label class="form-label">Time Slot</label>
-            <input type="text" name="scheduled_time_slot" class="form-control" value="{{ complaint.preferred_visit_window }}" placeholder="e.g. 10:00 AM - 12:00 PM">
-          </div>
-          <div>
-            <label class="form-label">Estimated Duration (minutes)</label>
-            <input type="number" name="estimated_duration_minutes" class="form-control" value="60" min="15" step="15">
+            <select name="scheduled_time_slot" class="form-select">
+              {% for val, label in time_slot_choices %}
+                <option value="{{ val }}" {% if complaint.preferred_visit_window == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
           </div>
           <div>
             <label class="form-label">Assignment Notes</label>
@@ -86,4 +89,32 @@
     </div>
   </div>
 </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const rows = document.querySelectorAll('.js-tech-row');
+
+    function syncSelectedRow() {
+      rows.forEach((row) => {
+        const radio = row.querySelector('input[type="radio"]');
+        row.classList.toggle('table-active', Boolean(radio && radio.checked));
+      });
+    }
+
+    rows.forEach((row) => {
+      const radio = row.querySelector('input[type="radio"]');
+      if (!radio) return;
+
+      row.addEventListener('click', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        radio.checked = true;
+        syncSelectedRow();
+      });
+
+      radio.addEventListener('change', syncSelectedRow);
+    });
+  });
+</script>
 {% endblock %}

@@ -9,7 +9,6 @@ from notifications.models import Notification
 from notifications.services import NotificationService
 from sla.services import SLAService
 from workorders.models import (
-    MaterialUsage,
     WorkLog,
     WorkOrder,
     WorkOrderAssignment,
@@ -26,7 +25,6 @@ class WorkOrderService:
         supervisor,
         scheduled_date=None,
         scheduled_time_slot='',
-        estimated_duration_minutes=60,
         notes='',
         request=None,
     ) -> WorkOrder:
@@ -69,7 +67,6 @@ class WorkOrderService:
             status=WorkOrder.Status.ASSIGNED,
             scheduled_date=scheduled_date,
             scheduled_time_slot=scheduled_time_slot,
-            estimated_duration_minutes=estimated_duration_minutes,
         )
 
         WorkOrderAssignment.objects.create(
@@ -269,16 +266,10 @@ class WorkOrderService:
         work_order: WorkOrder,
         technician,
         work_performed: str,
-        repair_description: str,
-        labor_minutes: int,
-        completion_notes: str = '',
         after_photos=None,
         request=None,
     ):
         work_order.work_performed = work_performed
-        work_order.repair_description = repair_description
-        work_order.labor_minutes = labor_minutes
-        work_order.completion_notes = completion_notes
         work_order.completed_at = timezone.now()
         work_order.save()
 

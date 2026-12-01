@@ -88,7 +88,12 @@
           </form>
 
         {% elif wo.status in 'IN_PROGRESS,ON_HOLD,PENDING_PARTS' %}
-          <p class="small text-muted mb-0">Work is currently <strong>{{ wo.get_status_display }}</strong>. Log progress, upload before/after photos, record materials, or submit your completion report below.</p>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <p class="small text-muted mb-0">Work is currently <strong>{{ wo.get_status_display }}</strong>. Submit your completion report below when finished.</p>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#progressLogCollapse">
+              <i class="bi bi-journal-plus me-1"></i> Add Progress Note / Photo
+            </button>
+          </div>
         {% else %}
           <p class="small text-muted mb-0">This work order is <strong>{{ wo.get_status_display }}</strong>.</p>
         {% endif %}
@@ -104,73 +109,42 @@
           <div class="col-sm-4"><strong>Tenant:</strong> {{ complaint.tenant }}</div>
           <div class="col-sm-4"><strong>Phone:</strong> {{ complaint.tenant.phone|default:"—" }}</div>
           <div class="col-sm-4"><strong>Access:</strong> {{ complaint.get_access_availability_display }}</div>
+          <div class="col-sm-4"><strong>Scheduled Date:</strong> {{ wo.scheduled_date|date:"M d, Y"|default:"Not scheduled" }}</div>
+          <div class="col-sm-4"><strong>Time Slot:</strong> {{ wo.scheduled_time_slot|default:complaint.preferred_visit_window|default:"Anytime" }}</div>
         </div>
       </div>
     </div>
 
     {% if wo.status in 'IN_PROGRESS,ON_HOLD,PENDING_PARTS' %}
-      <!-- Progress & Photo Upload -->
-      <div class="pk-card">
-        <div class="pk-card-header"><h6 class="pk-card-title">Update Progress &amp; Upload Evidence</h6></div>
-        <div class="pk-card-body">
-          <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_log">
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label">Update Type</label>
-                <select name="log_type" class="form-select">
-                  <option value="PROGRESS">Progress Update</option>
-                  <option value="DIAGNOSIS">Diagnosis</option>
-                  <option value="PHOTO">Before/During Photo</option>
-                  <option value="PAUSE">Pause / Pending Parts</option>
-                </select>
+      <!-- Optional Progress & Photo Upload (collapsed by default) -->
+      <div class="collapse" id="progressLogCollapse">
+        <div class="pk-card">
+          <div class="pk-card-header"><h6 class="pk-card-title">Add Progress Note / Photo</h6></div>
+          <div class="pk-card-body">
+            <form method="post" enctype="multipart/form-data">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="add_log">
+              <div class="mb-3">
+                <label class="form-label">Note</label>
+                <textarea name="note" class="form-control" rows="2" placeholder="Describe progress or pause reason..."></textarea>
               </div>
-              <div class="col-md-4">
-                <label class="form-label">Progress %</label>
-                <input type="number" name="progress_percent" class="form-control" min="0" max="100" value="50">
-              </div>
-              <div class="col-md-4">
-                <label class="form-label">Photo Stage</label>
-                <select name="photo_stage" class="form-select">
-                  <option value="BEFORE">Before Repair</option>
-                  <option value="DURING">During Repair</option>
-                  <option value="AFTER">After Repair</option>
-                </select>
-              </div>
-              <div class="col-12">
-                <label class="form-label">Work Note</label>
-                <textarea name="note" class="form-control" rows="2" placeholder="Describe progress, diagnosis, or pause reason..."></textarea>
-              </div>
-              <div class="col-12">
-                <label class="form-label">Photo Evidence</label>
+              <div class="mb-3">
+                <label class="form-label">Photos (optional)</label>
                 <input type="file" name="photo" class="form-control" multiple accept="image/*">
               </div>
-            </div>
-            <button type="submit" class="btn btn-outline-primary mt-3">Save Update</button>
-          </form>
+              <div class="form-check mb-3">
+                <input type="checkbox" name="log_type" value="PAUSE" class="form-check-input" id="pauseWorkCheck">
+                <label class="form-check-label small" for="pauseWorkCheck">Pause work (waiting on parts / tenant)</label>
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Save Update</button>
+            </form>
+          </div>
         </div>
       </div>
 
-      <!-- Materials Used -->
-      <div class="pk-card">
-        <div class="pk-card-header"><h6 class="pk-card-title">Record Materials Used</h6></div>
-        <div class="pk-card-body">
-          <form method="post" class="row g-2 align-items-end">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_material">
-            <div class="col-md-4"><label class="form-label small">Item Name</label><input type="text" name="item_name" class="form-control form-control-sm" required></div>
-            <div class="col-md-2"><label class="form-label small">Qty</label><input type="number" step="0.1" name="quantity" class="form-control form-control-sm" value="1"></div>
-            <div class="col-md-2"><label class="form-label small">Unit</label><input type="text" name="unit" class="form-control form-control-sm" value="pcs"></div>
-            <div class="col-md-2"><label class="form-label small">Unit Cost</label><input type="number" step="0.01" name="unit_cost" class="form-control form-control-sm" value="0"></div>
-            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-secondary w-100">Add</button></div>
-          </form>
-        </div>
-      </div>
-
-      <!-- Submit Completion Report -->
+      <!-- Simplified Completion Report -->
       <div class="pk-card border-success">
-        <div class="pk-card-header bg-success-subtle"><h6 class="pk-card-title text-success-emphasis">Submit Completion Report</h6></div>
+        <div class="pk-card-header bg-success-subtle"><h6 class="pk-card-title text-success-emphasis">Complete Work Order</h6></div>
         <div class="pk-card-body">
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
@@ -178,23 +152,11 @@
             <div class="row g-3">
               <div class="col-12">
                 <label class="form-label">Work Performed *</label>
-                <input type="text" name="work_performed" class="form-control" required placeholder="e.g. Replaced leaking P-trap and tested pressure">
+                <textarea name="work_performed" class="form-control" rows="3" required placeholder="Briefly describe the repair or work completed..."></textarea>
               </div>
               <div class="col-12">
-                <label class="form-label">Repair Description</label>
-                <textarea name="repair_description" class="form-control" rows="3" placeholder="Detailed summary of the repair..."></textarea>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label">Labor Time (minutes) *</label>
-                <input type="number" name="labor_minutes" class="form-control" value="45" min="5" required>
-              </div>
-              <div class="col-md-8">
-                <label class="form-label">After-Repair Photos</label>
+                <label class="form-label">After-Repair Photos (optional)</label>
                 <input type="file" name="after_photos" class="form-control" multiple accept="image/*">
-              </div>
-              <div class="col-12">
-                <label class="form-label">Completion Notes</label>
-                <textarea name="completion_notes" class="form-control" rows="2"></textarea>
               </div>
             </div>
             <button type="submit" class="btn btn-success w-100 pk-tech-action-btn mt-3">
@@ -207,20 +169,6 @@
   </div>
 
   <div class="col-lg-4 d-flex flex-column gap-4">
-    <div class="pk-card">
-      <div class="pk-card-header"><h6 class="pk-card-title">Materials Recorded</h6></div>
-      <div class="pk-card-body p-0">
-        {% for m in materials %}
-          <div class="px-3 py-2 border-bottom small d-flex justify-content-between">
-            <span>{{ m.item_name }}</span>
-            <span class="fw-semibold">{{ m.quantity }} {{ m.unit }}</span>
-          </div>
-        {% empty %}
-          <div class="p-3 text-muted small">No materials added yet.</div>
-        {% endfor %}
-      </div>
-    </div>
-
     <div class="pk-card">
       <div class="pk-card-header"><h6 class="pk-card-title">Work Logs</h6></div>
       <div class="pk-card-body">

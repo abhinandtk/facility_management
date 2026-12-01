@@ -66,7 +66,6 @@ class WorkOrder(UUIDModel):
     )
     scheduled_date = models.DateField(null=True, blank=True, db_index=True)
     scheduled_time_slot = models.CharField(max_length=60, blank=True)
-    estimated_duration_minutes = models.PositiveIntegerField(default=60)
 
     arrived_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
@@ -82,9 +81,6 @@ class WorkOrder(UUIDModel):
 
     diagnosis = models.TextField(blank=True)
     work_performed = models.TextField(blank=True)
-    repair_description = models.TextField(blank=True)
-    labor_minutes = models.PositiveIntegerField(default=0)
-    completion_notes = models.TextField(blank=True)
     verification_notes = models.TextField(blank=True)
     return_reason = models.TextField(blank=True)
 
@@ -240,34 +236,3 @@ class WorkLog(UUIDModel):
 
     def __str__(self):
         return f'{self.work_order.work_order_number} - {self.log_type}'
-
-
-class MaterialUsage(UUIDModel):
-    """Parts and materials consumed during a work order."""
-
-    work_order = models.ForeignKey(
-        WorkOrder,
-        on_delete=models.CASCADE,
-        related_name='materials',
-    )
-    item_name = models.CharField(max_length=150)
-    part_number = models.CharField(max_length=60, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1)
-    unit = models.CharField(max_length=30, default='pcs')
-    unit_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    notes = models.CharField(max_length=255, blank=True)
-    recorded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-    )
-
-    class Meta:
-        ordering = ['created_at']
-
-    @property
-    def total_cost(self):
-        return self.quantity * self.unit_cost
-
-    def __str__(self):
-        return f'{self.item_name} ({self.quantity} {self.unit})'

@@ -100,12 +100,6 @@
             <div class="bg-light rounded p-3 mb-3">
               <div class="fw-semibold small mb-1">Work Completion Report</div>
               <div class="small"><strong>Work Performed:</strong> {{ active_wo.work_performed }}</div>
-              {% if active_wo.repair_description %}
-                <div class="small mt-1"><strong>Repair Details:</strong> {{ active_wo.repair_description }}</div>
-              {% endif %}
-              {% if active_wo.completion_notes %}
-                <div class="small mt-1"><strong>Notes:</strong> {{ active_wo.completion_notes }}</div>
-              {% endif %}
             </div>
           {% endif %}
 

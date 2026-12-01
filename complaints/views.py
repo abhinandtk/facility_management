@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from complaints.forms import (
+    VISIT_TIME_SLOT_CHOICES,
     ComplaintCategoryForm,
     ComplaintCreateForm,
     SupervisorReviewForm,
@@ -180,6 +181,7 @@ def tenant_timeline(request, pk):
     for wo in complaint.work_orders.all():
         for h in wo.status_history.select_related('changed_by').all():
             wo_histories.append((wo.work_order_number, h))
+    wo_histories.sort(key=lambda item: item[1].created_at)
     return render(request, 'complaints/tenant_timeline.html', {
         'complaint': complaint,
         'history': history,
@@ -381,7 +383,6 @@ def supervisor_assign(request, pk):
         tech_id = request.POST.get('technician_id')
         scheduled_date = request.POST.get('scheduled_date') or None
         scheduled_time_slot = request.POST.get('scheduled_time_slot', '')
-        est_minutes = int(request.POST.get('estimated_duration_minutes') or 60)
         notes = request.POST.get('notes', '')
 
         technician = get_object_or_404(User, pk=tech_id, role=User.Role.TECHNICIAN)
@@ -392,7 +393,6 @@ def supervisor_assign(request, pk):
                 supervisor=request.user,
                 scheduled_date=scheduled_date,
                 scheduled_time_slot=scheduled_time_slot,
-                estimated_duration_minutes=est_minutes,
                 notes=notes,
                 request=request,
             )
@@ -404,6 +404,7 @@ def supervisor_assign(request, pk):
     return render(request, 'complaints/supervisor_assign.html', {
         'complaint': complaint,
         'technicians': technicians,
+        'time_slot_choices': VISIT_TIME_SLOT_CHOICES,
     })
 
 

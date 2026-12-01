@@ -25,9 +25,7 @@
           <div class="col-sm-3"><div class="text-muted">Completed At</div><div class="fw-semibold">{{ wo.completed_at|date:"M d, H:i"|default:"—" }}</div></div>
         </div>
         {% if wo.diagnosis %}<p class="small"><strong>Diagnosis:</strong> {{ wo.diagnosis }}</p>{% endif %}
-        {% if wo.work_performed %}<p class="small"><strong>Work Performed:</strong> {{ wo.work_performed }}</p>{% endif %}
-        {% if wo.repair_description %}<p class="small"><strong>Repair Description:</strong> {{ wo.repair_description }}</p>{% endif %}
-        {% if wo.completion_notes %}<p class="small mb-0"><strong>Completion Notes:</strong> {{ wo.completion_notes }}</p>{% endif %}
+        {% if wo.work_performed %}<p class="small mb-0"><strong>Work Performed:</strong> {{ wo.work_performed }}</p>{% endif %}
       </div>
     </div>
 
@@ -78,20 +76,6 @@
   </div>
 
   <div class="col-lg-4 d-flex flex-column gap-4">
-    <div class="pk-card">
-      <div class="pk-card-header"><h6 class="pk-card-title">Materials Used</h6></div>
-      <div class="pk-card-body p-0">
-        {% for m in materials %}
-          <div class="px-3 py-2 border-bottom small d-flex justify-content-between">
-            <span>{{ m.item_name }}</span>
-            <span class="fw-semibold">{{ m.quantity }} {{ m.unit }}</span>
-          </div>
-        {% empty %}
-          <div class="p-3 text-muted small">No materials recorded.</div>
-        {% endfor %}
-      </div>
-    </div>
-
     <div class="pk-card">
       <div class="pk-card-header"><h6 class="pk-card-title">Work Order History</h6></div>
       <div class="pk-card-body">

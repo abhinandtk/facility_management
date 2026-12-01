@@ -15,7 +15,6 @@
             <th>Work Order #</th>
             <th>Category</th>
             <th>Unit</th>
-            <th>Labor Time</th>
             <th>Completed</th>
             <th>Status</th>
             <th></th>
@@ -27,7 +26,6 @@
               <td class="fw-semibold">{{ wo.work_order_number }}</td>
               <td>{{ wo.complaint.category.name }}</td>
               <td>Unit {{ wo.complaint.apartment.unit_number }}</td>
-              <td>{{ wo.labor_minutes }} min</td>
               <td class="small text-muted">{{ wo.completed_at|date:"M d, Y"|default:"—" }}</td>
               <td><span class="pk-badge {{ wo.status|status_badge }}">{{ wo.get_status_display }}</span></td>
               <td class="text-end"><a href="{% url 'workorders:technician_detail' wo.id %}" class="btn btn-sm btn-light border">View</a></td>

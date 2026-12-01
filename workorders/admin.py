@@ -1,6 +1,5 @@
 from django.contrib import admin
 from workorders.models import (
-    MaterialUsage,
     WorkLog,
     WorkOrder,
     WorkOrderAssignment,
@@ -19,4 +18,3 @@ class WorkOrderAdmin(admin.ModelAdmin):
 admin.site.register(WorkOrderAssignment)
 admin.site.register(WorkOrderStatusHistory)
 admin.site.register(WorkLog)
-admin.site.register(MaterialUsage)
