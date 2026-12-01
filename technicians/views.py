@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.models import User, UserProfile
 from core.permissions import get_supervisor_properties, role_required
+from core.services import AuditService
 from technicians.models import TechnicianProfile, TechnicianSkill
 
 
@@ -91,6 +92,7 @@ def technician_list(request):
             )
             tp.skills.set(cd['skills'])
             tp.assigned_properties.set(props)
+            AuditService.log(request.user, 'TECHNICIAN_CREATED', 'TechnicianProfile', tp.id, f'Created technician {user} ({tp.employee_id}).', request=request)
             messages.success(request, f'Technician {user} added.')
             return redirect('technicians:list')
     else:
@@ -129,6 +131,7 @@ def technician_edit(request, pk):
             tp.save(update_fields=['employee_id', 'max_concurrent_jobs', 'availability_status'])
             tp.skills.set(cd['skills'])
 
+            AuditService.log(request.user, 'TECHNICIAN_UPDATED', 'TechnicianProfile', tp.id, f'Updated technician {user} ({tp.employee_id}).', request=request)
             messages.success(request, f'Technician {user} updated.')
             return redirect('technicians:list')
     else:
@@ -159,5 +162,6 @@ def technician_toggle_active(request, pk):
         tp.user.is_active = not tp.user.is_active
         tp.user.save(update_fields=['is_active'])
         state = 'activated' if tp.user.is_active else 'deactivated'
+        AuditService.log(request.user, f'TECHNICIAN_{state.upper()}', 'TechnicianProfile', tp.id, f'{state.title()} technician {tp.user} ({tp.employee_id}).', request=request)
         messages.success(request, f'Technician {tp.user} {state}.')
     return redirect('technicians:list')

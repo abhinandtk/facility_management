@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from accounts.forms import SupervisorUserCreateForm, SupervisorUserEditForm
 from accounts.models import User, UserProfile
 from core.permissions import get_supervisor_properties, role_required
+from core.services import AuditService
 from properties.models import Apartment, Building, Property, TenantProfile
 
 
@@ -62,6 +63,7 @@ def property_list(request):
         if form.is_valid():
             prop = form.save()
             prop.supervisors.add(request.user)
+            AuditService.log(request.user, 'PROPERTY_CREATED', 'Property', prop.id, f'Created property {prop}.', request=request)
             messages.success(request, f'Property "{prop.name}" created.')
             return redirect('properties:property_list')
     else:
@@ -77,6 +79,7 @@ def property_edit(request, pk):
         form = PropertyForm(request.POST, instance=prop)
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'PROPERTY_UPDATED', 'Property', prop.id, f'Updated property {prop}.', request=request)
             messages.success(request, f'Property "{prop.name}" updated.')
         else:
             messages.error(request, 'Could not update property. Please check the form fields.')
@@ -90,6 +93,7 @@ def property_toggle_active(request, pk):
         prop.is_active = not prop.is_active
         prop.save(update_fields=['is_active'])
         state = 'activated' if prop.is_active else 'deactivated'
+        AuditService.log(request.user, f'PROPERTY_{state.upper()}', 'Property', prop.id, f'{state.title()} property {prop}.', request=request)
         messages.success(request, f'Property "{prop.name}" {state}.')
     return redirect('properties:property_list')
 
@@ -102,6 +106,7 @@ def building_list(request):
         form = BuildingForm(request.POST)
         if form.is_valid():
             b = form.save()
+            AuditService.log(request.user, 'BUILDING_CREATED', 'Building', b.id, f'Created building {b}.', request=request)
             messages.success(request, f'Building "{b.name}" created.')
             return redirect('properties:building_list')
     else:
@@ -120,6 +125,7 @@ def building_edit(request, pk):
         form.fields['property'].queryset = props
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'BUILDING_UPDATED', 'Building', b.id, f'Updated building {b}.', request=request)
             messages.success(request, f'Building "{b.name}" updated.')
         else:
             messages.error(request, 'Could not update building. Please check the form fields.')
@@ -134,6 +140,7 @@ def building_toggle_active(request, pk):
         b.is_active = not b.is_active
         b.save(update_fields=['is_active'])
         state = 'activated' if b.is_active else 'deactivated'
+        AuditService.log(request.user, f'BUILDING_{state.upper()}', 'Building', b.id, f'{state.title()} building {b}.', request=request)
         messages.success(request, f'Building "{b.name}" {state}.')
     return redirect('properties:building_list')
 
@@ -146,6 +153,7 @@ def apartment_list(request):
         form = ApartmentForm(request.POST)
         if form.is_valid():
             apt = form.save()
+            AuditService.log(request.user, 'APARTMENT_CREATED', 'Apartment', apt.id, f'Created apartment {apt}.', request=request)
             messages.success(request, f'Apartment "{apt.unit_number}" created.')
             return redirect('properties:apartment_list')
     else:
@@ -164,6 +172,7 @@ def apartment_edit(request, pk):
         form.fields['building'].queryset = Building.objects.filter(property__in=props)
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'APARTMENT_UPDATED', 'Apartment', apt.id, f'Updated apartment {apt}.', request=request)
             messages.success(request, f'Apartment "{apt.unit_number}" updated.')
         else:
             messages.error(request, 'Could not update apartment. Please check the form fields.')
@@ -178,6 +187,7 @@ def apartment_toggle_active(request, pk):
         apt.is_active = not apt.is_active
         apt.save(update_fields=['is_active'])
         state = 'activated' if apt.is_active else 'deactivated'
+        AuditService.log(request.user, f'APARTMENT_{state.upper()}', 'Apartment', apt.id, f'{state.title()} apartment {apt}.', request=request)
         messages.success(request, f'Apartment "{apt.unit_number}" {state}.')
     return redirect('properties:apartment_list')
 
@@ -238,6 +248,7 @@ def tenant_list(request):
         form = TenantCreateForm(request.POST, apartments=apartments)
         if form.is_valid():
             user = form.save()
+            AuditService.log(request.user, 'TENANT_CREATED', 'User', user.id, f'Created tenant {user.username}.', request=request)
             messages.success(request, f'Tenant "{user.username}" created.')
             return redirect('properties:tenant_list')
     else:
@@ -295,6 +306,7 @@ def tenant_edit(request, pk):
         form = TenantEditForm(request.POST, instance=tenant, apartments=apartments)
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'TENANT_UPDATED', 'User', tenant.id, f'Updated tenant {tenant.username}.', request=request)
             messages.success(request, f'Tenant "{tenant.username}" updated.')
         else:
             messages.error(request, 'Could not update tenant. Please check the form fields.')
@@ -308,6 +320,7 @@ def tenant_toggle_active(request, pk):
         tenant.is_active = not tenant.is_active
         tenant.save(update_fields=['is_active'])
         state = 'activated' if tenant.is_active else 'deactivated'
+        AuditService.log(request.user, f'TENANT_{state.upper()}', 'User', tenant.id, f'{state.title()} tenant {tenant.username}.', request=request)
         messages.success(request, f'Tenant "{tenant.username}" {state}.')
     return redirect('properties:tenant_list')
 
@@ -321,6 +334,7 @@ def user_list(request):
         form = SupervisorUserCreateForm(request.POST)
         if form.is_valid():
             user = form.save()
+            AuditService.log(request.user, 'USER_CREATED', 'User', user.id, f'Created {user.role} user {user.username}.', request=request)
             messages.success(request, f'User "{user.username}" created.')
             return redirect('properties:user_list')
     else:
@@ -343,6 +357,7 @@ def user_edit(request, pk):
         form = SupervisorUserEditForm(request.POST, instance=target_user)
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'USER_UPDATED', 'User', target_user.id, f'Updated user {target_user.username}.', request=request)
             messages.success(request, f'User "{target_user.username}" updated.')
         else:
             messages.error(request, 'Could not update user. Please check the form fields.')
@@ -359,5 +374,6 @@ def user_toggle_active(request, pk):
         target_user.is_active = not target_user.is_active
         target_user.save(update_fields=['is_active'])
         state = 'activated' if target_user.is_active else 'deactivated'
+        AuditService.log(request.user, f'USER_{state.upper()}', 'User', target_user.id, f'{state.title()} user {target_user.username}.', request=request)
         messages.success(request, f'User "{target_user.username}" {state}.')
     return redirect('properties:user_list')

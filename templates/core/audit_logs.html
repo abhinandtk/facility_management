@@ -1,0 +1,63 @@
+{% extends 'layouts/portal_base.html' %}
+
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block page_subtitle %}<p class="pk-page-subtitle">Immutable trail of logins, complaint/work-order transitions, and admin actions.</p>{% endblock %}
+
+{% block content %}
+<div class="pk-card mb-3">
+  <div class="pk-card-body py-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search action, entity, description, or username...">
+      </div>
+      <div class="col-md-3">
+        <select name="entity_type" class="form-select form-select-sm">
+          <option value="">All Entities</option>
+          {% for et in entity_types %}
+            <option value="{{ et }}" {% if selected_entity_type == et %}selected{% endif %}>{{ et }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a href="{% url 'core:audit_logs' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="pk-card">
+  {% if page_obj %}
+    <div class="pk-table-wrap">
+      <table class="pk-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Description</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in page_obj %}
+            <tr>
+              <td class="small text-muted text-nowrap">{{ log.created_at|date:"M d, Y H:i" }}</td>
+              <td class="fw-semibold">{{ log.user|default:"System" }}</td>
+              <td><span class="pk-badge badge-soft-indigo">{{ log.action }}</span></td>
+              <td class="small"><code>{{ log.entity_type }}</code></td>
+              <td class="small">{{ log.description }}</td>
+              <td class="small text-muted">{{ log.ip_address|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'partials/_pagination.html' %}
+  {% else %}
+    {% include 'partials/_empty_state.html' with icon='bi-journal-check' title='No audit logs found' message='Activity logs will appear here as users perform actions.' %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -428,6 +428,26 @@ class WorkflowAndSecurityTests(TestCase):
         self.assertEqual(wo_numbers[0], wo1.work_order_number)
         self.assertEqual(wo_numbers[-1], wo2.work_order_number)
 
+    def test_admin_crud_actions_create_audit_logs_and_page_renders(self):
+        from core.models import AuditLog
+
+        client = Client()
+        client.force_login(self.supervisor)
+
+        client.post(reverse('properties:property_toggle_active', args=[self.prop.id]))
+        self.assertTrue(
+            AuditLog.objects.filter(
+                user=self.supervisor,
+                action='PROPERTY_DEACTIVATED',
+                entity_type='Property',
+                entity_id=str(self.prop.id),
+            ).exists()
+        )
+
+        resp = client.get(reverse('core:audit_logs'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'PROPERTY_DEACTIVATED')
+
     def test_sla_pause_and_resume(self):
         c = ComplaintService.create_complaint(
             tenant=self.tenant1,

@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 
 from core.permissions import get_supervisor_properties, role_required
+from core.services import AuditService
 from sla.models import SLAConfiguration, SLATracking
 from sla.services import SLAService
 
@@ -67,6 +68,7 @@ def sla_config(request):
         cfg.resolution_minutes = int(request.POST.get('resolution_minutes') or cfg.resolution_minutes)
         cfg.warning_threshold_percent = int(request.POST.get('warning_threshold_percent') or cfg.warning_threshold_percent)
         cfg.save()
+        AuditService.log(request.user, 'SLA_CONFIG_UPDATED', 'SLAConfiguration', cfg.id, f'Updated SLA config for {cfg.get_priority_display()}.', request=request)
         messages.success(request, f'SLA configuration for {cfg.get_priority_display()} updated.')
         return redirect('sla:config')
 

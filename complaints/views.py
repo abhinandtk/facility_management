@@ -18,6 +18,7 @@ from complaints.forms import (
 )
 from complaints.models import Complaint, ComplaintCategory
 from complaints.services import ComplaintService, parse_visit_time_slot
+from core.services import AuditService
 from core.permissions import (
     assert_supervisor_complaint_access,
     assert_tenant_complaint_access,
@@ -414,7 +415,8 @@ def category_list(request):
     if request.method == 'POST':
         form = ComplaintCategoryForm(request.POST)
         if form.is_valid():
-            form.save()
+            cat = form.save()
+            AuditService.log(request.user, 'CATEGORY_CREATED', 'ComplaintCategory', cat.id, f'Created category {cat.name}.', request=request)
             messages.success(request, 'Category created successfully.')
             return redirect('complaints:category_list')
     else:
@@ -434,6 +436,7 @@ def category_edit(request, pk):
         form = ComplaintCategoryForm(request.POST, instance=category)
         if form.is_valid():
             form.save()
+            AuditService.log(request.user, 'CATEGORY_UPDATED', 'ComplaintCategory', category.id, f'Updated category {category.name}.', request=request)
             messages.success(request, f'Category "{category.name}" updated.')
         else:
             messages.error(request, 'Could not update category. Please check the form fields.')
@@ -447,5 +450,6 @@ def category_toggle_active(request, pk):
         category.is_active = not category.is_active
         category.save(update_fields=['is_active'])
         state = 'activated' if category.is_active else 'deactivated'
+        AuditService.log(request.user, f'CATEGORY_{state.upper()}', 'ComplaintCategory', category.id, f'{state.title()} category {category.name}.', request=request)
         messages.success(request, f'Category "{category.name}" {state}.')
     return redirect('complaints:category_list')
